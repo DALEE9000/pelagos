@@ -1,0 +1,16 @@
+raw/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.sqlite-*
+*.tmp
+tests/screens/
+Pelagos.zip
+*.building
+data/*.sqlite
+data/*.csv
+*.zip
+*.bak
+*.log.*
+.env*

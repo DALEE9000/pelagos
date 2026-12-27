@@ -1,0 +1,443 @@
+{
+  "rapa-nui": {
+    "image": "/assets/rapa-nui.jpg",
+    "credit": "Aurbina · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Moai_Rano_raraku.jpg",
+    "licenseUrl": "",
+    "file": "Moai_Rano_raraku.jpg"
+  },
+  "tristan": {
+    "image": "/assets/tristan.jpg",
+    "credit": "Brian Gratwicke from DC, USA · CC BY 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:View_on_Tristan_da_Cunha.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "file": "View_on_Tristan_da_Cunha.jpg"
+  },
+  "socotra": {
+    "image": "/assets/socotra.jpg",
+    "credit": "Gerry & Bonni · CC BY 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Dixam_canyon_(6407166887).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "file": "Dixam_canyon_(6407166887).jpg"
+  },
+  "bora-bora": {
+    "image": "/assets/bora-bora.jpg",
+    "credit": "Didierlefort · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Borabora-LeMeridien-Aerial2-HD.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Borabora-LeMeridien-Aerial2-HD.jpg"
+  },
+  "ducie": {
+    "image": "/assets/ducie.jpg",
+    "credit": "Ducie Island from Space (ISS002-E-10044).jpg : NASA derivative work: GD uwen Tell me! · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:DucieISS002-E-10044_-_Cropped.JPG",
+    "licenseUrl": "",
+    "file": "DucieISS002-E-10044_-_Cropped.JPG"
+  },
+  "pitcairn": {
+    "image": "/assets/pitcairn.jpg",
+    "credit": "Published by U.S. government, public domain · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Pitcairn_Island_shoreline.jpg",
+    "licenseUrl": "",
+    "file": "Pitcairn_Island_shoreline.jpg"
+  },
+  "aogashima": {
+    "image": "/assets/aogashima.jpg",
+    "credit": "国土地理院 · Attribution",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E9%9D%92%E3%83%B6%E5%B3%B6.jpg",
+    "licenseUrl": "",
+    "file": "青ヶ島.jpg"
+  },
+  "st-helena": {
+    "image": "/assets/st-helena.jpg",
+    "credit": "David Stanley from Nanaimo, Canada · CC BY 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Longwood_House_(16311222817).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "file": "Longwood_House_(16311222817).jpg"
+  },
+  "lord-howe": {
+    "image": "/assets/lord-howe.jpg",
+    "credit": "Fanny Schertzer · CC BY 2.5",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Lord_Howe_Island_from_North.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "file": "Lord_Howe_Island_from_North.jpg"
+  },
+  "bouvet": {
+    "image": "/assets/bouvet.jpg",
+    "credit": "François Guerraz · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Bouvet_Island_west_coast_glacier.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Bouvet_Island_west_coast_glacier.jpg"
+  },
+  "henderson": {
+    "image": "/assets/henderson.jpg",
+    "credit": "European Space Agency · CC BY-SA 3.0 igo",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Henderson_Island_ESA392791.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+    "file": "Henderson_Island_ESA392791.jpg"
+  },
+  "midway": {
+    "image": "/assets/midway.jpg",
+    "credit": "U.S. Fish and Wildlife Service · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Midway_Atoll_aerial_photo_2008.JPG",
+    "licenseUrl": "",
+    "file": "Midway_Atoll_aerial_photo_2008.JPG"
+  },
+  "niue": {
+    "image": "/assets/niue.jpg",
+    "credit": "Pseudopanax at English Wikipedia · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Limu_Pools_towards_rock_arch.jpg",
+    "licenseUrl": "",
+    "file": "Limu_Pools_towards_rock_arch.jpg"
+  },
+  "funafuti": {
+    "image": "/assets/funafuti.jpg",
+    "credit": "Original: Stefan Lins Modifications: The original uploader was Cornischong at Luxembourgish Wikipedia . · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Funafuti_Plage_w.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Funafuti_Plage_w.jpg"
+  },
+  "surtsey": {
+    "image": "/assets/surtsey.jpg",
+    "credit": "Howell Williams, NOAA · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Surtsey_eruption_1963.jpg",
+    "licenseUrl": "",
+    "file": "Surtsey_eruption_1963.jpg"
+  },
+  "palmyra": {
+    "image": "/assets/palmyra.jpg",
+    "credit": "U.S. Fish and Wildlife Service Headquarters · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Strawn_Island_at_Palmyra_Atoll_NWR_(5123999194).jpg",
+    "licenseUrl": "",
+    "file": "Strawn_Island_at_Palmyra_Atoll_NWR_(5123999194).jpg"
+  },
+  "galapagos": {
+    "image": "/assets/galapagos.jpg",
+    "credit": "Diego Delso · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Crist%C3%B3bal,_islas_Gal%C3%A1pagos,_Ecuador,_2015-07-24,_DD_11.JPG",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Cristóbal,_islas_Galápagos,_Ecuador,_2015-07-24,_DD_11.JPG"
+  },
+  "clipperton": {
+    "image": "/assets/clipperton.jpg",
+    "credit": "European Space Agency · Attribution",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:2022-04-20-00_00_2022-04-20-23_59_Sentinel-2_L2A_True_color.jpg",
+    "licenseUrl": "",
+    "file": "2022-04-20-00_00_2022-04-20-23_59_Sentinel-2_L2A_True_color.jpg"
+  },
+  "aldabra": {
+    "image": "/assets/aldabra.jpg",
+    "credit": "NASA Earth Observatory image by Wanmei Liang, using Landsat data from the U.S. Geological Survey · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:An_Outpost_for_Evolution_at_Aldabra_Atoll.jpg",
+    "licenseUrl": "",
+    "file": "An_Outpost_for_Evolution_at_Aldabra_Atoll.jpg"
+  },
+  "diego-garcia": {
+    "image": "/assets/diego-garcia.jpg",
+    "credit": "European Space Agency / CNES · Attribution",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Diego_Garcia_photographi%C3%A9_par_le_satellite_Sentinel_2.jpg",
+    "licenseUrl": "",
+    "file": "Diego_Garcia_photographié_par_le_satellite_Sentinel_2.jpg"
+  },
+  "montserrat": {
+    "image": "/assets/montserrat.jpg",
+    "credit": "Invertzoo · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Little_Bay_from_above,_Montserrat.JPG",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Little_Bay_from_above,_Montserrat.JPG"
+  },
+  "tromelin": {
+    "image": "/assets/tromelin.jpg",
+    "credit": "Jean-Claude Hanon · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tromelin_aerial_photograph.JPG",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Tromelin_aerial_photograph.JPG"
+  },
+  "eclipse": {
+    "image": "/assets/eclipse.jpg",
+    "credit": "NASA · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Kiritimati-EO.jpg",
+    "licenseUrl": "",
+    "file": "Kiritimati-EO.jpg"
+  },
+  "south-georgia": {
+    "image": "/assets/south-georgia.jpg",
+    "credit": "European Space Agency · CC BY-SA 3.0 igo",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:South_Georgia_Island_as_seen_by_Sentinel-2.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+    "file": "South_Georgia_Island_as_seen_by_Sentinel-2.jpg"
+  },
+  "heimaey": {
+    "image": "/assets/heimaey.jpg",
+    "credit": "Aerial_view_of_the_Westmen_Isles,_2009-02-01.jpg : Bruce McAdam Camera location 62° 55′ 41.37″ N, 20° 27′ 25.92″ W View this and other nearby images on: OpenStreetMap 62.928158; -20.457200 derivative work: Teofilo ( talk ) · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Heimaey,_2009-02-01.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Aerial_view_of_Heimaey,_2009-02-01.jpg"
+  },
+  "mauna": {
+    "image": "/assets/mauna.jpg",
+    "credit": "Hawaii Land Cover Analysis project, NOAA Coastal Services Center · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Island_of_Hawai%27i_-_Landsat_mosaic.jpg",
+    "licenseUrl": "",
+    "file": "Island_of_Hawai'i_-_Landsat_mosaic.jpg"
+  },
+  "jan-mayen": {
+    "image": "/assets/jan-mayen.jpg",
+    "credit": "Gernot Hecker · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Beerenberg_JanMayen.JPG",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "file": "Beerenberg_JanMayen.JPG"
+  },
+  "komodo": {
+    "image": "/assets/komodo.jpg",
+    "credit": "jon hanson from London · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Komodo_Island_north_aerial.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Komodo_Island_north_aerial.jpg"
+  },
+  "ellesmere": {
+    "image": "/assets/ellesmere.jpg",
+    "credit": "Paul Gierszewski · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Ellesmere_Island_-_River_Beauty.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Ellesmere_Island_-_River_Beauty.jpg"
+  },
+  "macquarie": {
+    "image": "/assets/macquarie.jpg",
+    "credit": "NASA Earth Observatory image by Wanmei Liang, using Landsat data from the U.S. Geological Survey · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Macquarieisland_oli2_2022039_lrg.jpg",
+    "licenseUrl": "",
+    "file": "Macquarieisland_oli2_2022039_lrg.jpg"
+  },
+  "whale": {
+    "image": "/assets/whale.jpg",
+    "credit": "Kahuroa · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:WhaleIsland2006.jpg",
+    "licenseUrl": "",
+    "file": "WhaleIsland2006.jpg"
+  },
+  "antarctic": {
+    "image": "/assets/antarctic.jpg",
+    "credit": "Godot13 · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:South_Shetland-2016-Deception_Island%E2%80%93Caldera_wall_reflection_(WSW).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "South_Shetland-2016-Deception_Island–Caldera_wall_reflection_(WSW).jpg"
+  },
+  "saba": {
+    "image": "/assets/saba.jpg",
+    "credit": "Richie Diesterheft · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Saba_with_cloud_cover.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Saba_with_cloud_cover.jpg"
+  },
+  "azores": {
+    "image": "/assets/azores.jpg",
+    "credit": "JCNazza · CC BY 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Madalena_do_Pico_-_panoramio_(8).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "file": "Madalena_do_Pico_-_panoramio_(8).jpg"
+  },
+  "stromboli": {
+    "image": "/assets/stromboli.jpg",
+    "credit": "Carsten Steger · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_Stromboli_(view_from_the_northeast).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Aerial_image_of_Stromboli_(view_from_the_northeast).jpg"
+  },
+  "madeira": {
+    "image": "/assets/madeira.jpg",
+    "credit": "ManfredHugh · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Levada_at_Machico.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Levada_at_Machico.jpg"
+  },
+  "rockall": {
+    "image": "/assets/rockall.jpg",
+    "credit": "Andy Strangeway · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Rockall_-_geograph.org.uk_-_1048822.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Rockall_-_geograph.org.uk_-_1048822.jpg"
+  },
+  "lizard": {
+    "image": "/assets/lizard.jpg",
+    "credit": "Luka Peternel · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Lizard-Island-Australia-2018-Luka-Peternel.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Lizard-Island-Australia-2018-Luka-Peternel.jpg"
+  },
+  "malta": {
+    "image": "/assets/malta.jpg",
+    "credit": "European Space Agency · CC BY-SA 3.0 igo",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Gozo_from_space_via_laser_ESA378503_(cropped).jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+    "file": "Gozo_from_space_via_laser_ESA378503_(cropped).jpg"
+  },
+  "faroe": {
+    "image": "/assets/faroe.jpg",
+    "credit": "Erik Christensen · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mykinesh%C3%B3lmur_1.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Mykineshólmur_1.jpg"
+  },
+  "great-blue-hole": {
+    "image": "/assets/great-blue-hole.jpg",
+    "credit": "U.S. Geological Survey (USGS) · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Great_Blue_Hole.jpg",
+    "licenseUrl": "",
+    "file": "Great_Blue_Hole.jpg"
+  },
+  "mariana": {
+    "image": "/assets/mariana.jpg",
+    "credit": "Unknown author Unknown author · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Bathyscaphe_Trieste.jpg",
+    "licenseUrl": "",
+    "file": "Bathyscaphe_Trieste.jpg"
+  },
+  "raja-ampat": {
+    "image": "/assets/raja-ampat.jpg",
+    "credit": "Rizalubun · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Pulau_Piaynemo,_Raja_Ampat.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Pulau_Piaynemo,_Raja_Ampat.jpg"
+  },
+  "mauritius": {
+    "image": "/assets/mauritius.jpg",
+    "credit": "Pierre-Julien Gilbert · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Grand_Port_mg6971.jpg",
+    "licenseUrl": "",
+    "file": "Grand_Port_mg6971.jpg"
+  },
+  "maldives": {
+    "image": "/assets/maldives.jpg",
+    "credit": "Shahee Ilyas · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mal%C3%A9.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Malé.jpg"
+  },
+  "victoria": {
+    "image": "/assets/victoria.jpg",
+    "credit": " · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Wfm_victoria_island.jpg",
+    "licenseUrl": "",
+    "file": "Wfm_victoria_island.jpg"
+  },
+  "lost-city": {
+    "image": "/assets/lost-city.jpg",
+    "credit": "National Science Foundation (University of Washington/Woods Hole Oceanographic Institution) · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Lost_City_(hydrothermal_field)02.jpg",
+    "licenseUrl": "",
+    "file": "Lost_City_(hydrothermal_field)02.jpg"
+  },
+  "kilwa": {
+    "image": "/assets/kilwa.jpg",
+    "credit": "CosMapi · CC BY-SA 4.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Kilwa-Kisiwani-ruins-tanzania.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "file": "Kilwa-Kisiwani-ruins-tanzania.jpg"
+  },
+  "kerguelen": {
+    "image": "/assets/kerguelen.jpg",
+    "credit": "Unknown photographer · CC0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Arche_des_Kerguelen_redux.jpg",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "file": "Arche_des_Kerguelen_redux.jpg"
+  },
+  "nauru": {
+    "image": "/assets/nauru.jpg",
+    "credit": "d-online · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Coral_reef_on_Nauru.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Coral_reef_on_Nauru.jpg"
+  },
+  "north-sentinel": {
+    "image": "/assets/north-sentinel.jpg",
+    "credit": "Unknown author Unknown author · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:North_Sentinel_Island_1732160137_dff5236475_o.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "North_Sentinel_Island_1732160137_dff5236475_o.jpg"
+  },
+  "tahiti": {
+    "image": "/assets/tahiti.jpg",
+    "credit": "NASA's Earth Observatory · CC BY 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tahiti,_French_Polynesia_-_NASA_Earth_Observatory.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "file": "Tahiti,_French_Polynesia_-_NASA_Earth_Observatory.jpg"
+  },
+  "hawaii": {
+    "image": "/assets/hawaii.jpg",
+    "credit": "Scshute · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Kalalau_lookout.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "Kalalau_lookout.jpg"
+  },
+  "sargasso": {
+    "image": "/assets/sargasso.jpg",
+    "credit": "Unknown author Unknown author · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Lines_of_sargassum_Sargasso_Sea.jpg",
+    "licenseUrl": "",
+    "file": "Lines_of_sargassum_Sargasso_Sea.jpg"
+  },
+  "samoa": {
+    "image": "/assets/samoa.jpg",
+    "credit": "NASA Earth Observatory · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Savaii,_Samoa.jpg",
+    "licenseUrl": "",
+    "file": "Savaii,_Samoa.jpg"
+  },
+  "vanuatu": {
+    "image": "/assets/vanuatu.jpg",
+    "credit": "Andrew J Swann · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:TannaVolcano.JPG",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "TannaVolcano.JPG"
+  },
+  "gough": {
+    "image": "/assets/gough.jpg",
+    "credit": "NASA/USGS · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Gough_Island_Landsat.jpg",
+    "licenseUrl": "",
+    "file": "Gough_Island_Landsat.jpg"
+  },
+  "bora-alt": {
+    "image": "/assets/bora-alt.jpg",
+    "credit": "rachel_thecat · CC BY-SA 2.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_North-East_view_from_Mt_Pahia_-_French_Polynesia.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "file": "Bora_Bora_North-East_view_from_Mt_Pahia_-_French_Polynesia.jpg"
+  },
+  "bora-high": {
+    "image": "/assets/bora-high.jpg",
+    "credit": "Didierlefort · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:DL2A_Four_Seasons_Bora_Bora_20.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "DL2A_Four_Seasons_Bora_Bora_20.jpg"
+  },
+  "bora-air": {
+    "image": "/assets/bora-air.jpg",
+    "credit": "Samuel Etienne · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:BoraBora_SEtienne.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "BoraBora_SEtienne.jpg"
+  },
+  "ball": {
+    "image": "/assets/ball.jpg",
+    "credit": "National Imagery and Mapping Agency (NIMA), now National Geospatial-Intelligence Agency · Public domain",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Ball%27s_Pyramid2.jpg",
+    "licenseUrl": "",
+    "file": "Ball's_Pyramid2.jpg"
+  },
+  "tubbataha": {
+    "image": "/assets/tubbataha.jpg",
+    "credit": "Simon Hefti, Schweiz ( de:User:Nikswieweg ) · CC BY-SA 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tubbataha_Shark.jpg",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "file": "Tubbataha_Shark.jpg"
+  },
+  "tuamotu": {
+    "image": "/assets/tuamotu.jpg",
+    "credit": "Julius Silver · CC BY 3.0",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:1_Rangiroa_Uninhabited_Motu.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "file": "1_Rangiroa_Uninhabited_Motu.jpg"
+  }
+}
