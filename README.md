@@ -4,13 +4,15 @@
 
 Explore islands from orbit to the waterline. Spin the globe to look for a reef, open the Factbook to read local accounts, or trace a name back to a historical chart. In **Layers**, turn on **National borders** for land boundaries. Dashed lines show disputed or indefinite boundaries. Your browser remembers this setting.
 
+**Ocean** is the default. Open **Layers** or the Factbook's category selector to add lakes and rivers, ice, historical entries, unclassified features and quarantined records. Use **Only** to focus on one category. The current release has 400,411 ocean records, including 151,870 named entries. [Read the location review](data/location-review.md) · [Download all 6,925 decisions](https://projects.thealphabetagency.com/pelagos/data/location-review.csv)
+
 ## Public site
 
 GitHub Pages publishes this repository from the root of `main`. A push to `main` updates the same live address after the Pages deployment completes. The [Alphabet Agency portfolio](https://projects.thealphabetagency.com/) links to that address. There is no separate portfolio update for changes inside Pelagos.
 
 The site uses `index.html`, `public/` and `catalog/`. A local preview is available with `python tools/preview_site.py` at [the preview address](http://127.0.0.1:8775/pelagos/). No Python runs on the hosted site. The map worker fetches regional blocks, decodes compressed coordinates and searches subject indexes as needed. Hosted downloads contain display geometry. Use the desktop edition to export the original full-resolution survey geometries.
 
-Commit any frontend edits directly. When updating the source data, regenerate the web data before pushing. With the matching desktop databases, preserved baseline and processed files in place, `tools/pages_export.py` builds base profiles and `tools/pages_index.py` builds spatial indexes beneath `raw/deep/web/`. Refresh those files in `catalog/` and then run `python tools/pages_finish.py` to write supplemental profiles, search and opening collections. The exporter reuses existing profile blocks. Use a fresh export directory after baseline changes. Verify the preview with `node tests/hosted.cjs` using Playwright and Chrome. The generated web files are versioned. Local databases and downloaded source archives are excluded from normal pushes.
+Commit any frontend edits directly. When updating the source data, regenerate the web data before pushing. With the matching desktop databases, preserved baseline and processed files in place, `tools/pages_export.py` builds base profiles and `tools/pages_index.py` builds spatial indexes beneath `raw/deep/web/`. Refresh those files in `catalog/` and then run `python tools/pages_finish.py` to write supplemental profiles, search and opening collections. The exporter reuses existing profile blocks. Use a fresh export directory after baseline changes. Rebuild the [location review](data/location-review.md) after the original indexes. Run `python tests/review.py`. Verify the preview with `node tests/layers.cjs` and `node tests/hosted.cjs` using Playwright and Chrome. The generated web files are versioned. Local databases and downloaded source archives are excluded from normal pushes.
 
 ## Desktop edition
 
@@ -32,11 +34,13 @@ The standard Python installation needs SQLite with FTS5 and RTree. The Windows b
 - In the expanded profile, **Download shoreline** exports the full mapped geometry in GeoJSON when available. The map uses simplified outlines to keep interactions fast.
 - The globe, local photographs, text, search and coastline overlays work offline. Most photos and external links require a connection. The browser requests online photographs from Wikimedia Commons and satellite close-ups from Esri World Imagery. A shared link works where the same atlas is running.
 
-## The latest additions
+## Fieldwork archive
 
 The [supplement](data/expedition.md) revisits all 109,436 priority records. [Download the coverage ledger](https://projects.thealphabetagency.com/pelagos/data/fieldwork.csv) for a direct link to every entry. It adds 31,718 island or provisional matches and 16,558 entries with nearby evidence only. There were no additional matches for 61,160 entries. An archival name, a mapped building and a nearby photograph provide different kinds of information. Use the source filters to explore them individually.
 
-## What the numbers mean
+## Original inventory before location review
+
+The following table records the source inventory. [Current counts by category](data/location-review.md) account for redirects and corrections.
 
 | Inventory | Count | Scope |
 | --- | ---: | --- |

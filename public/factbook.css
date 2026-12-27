@@ -213,3 +213,94 @@ dialog.reader {width:min(748px,94vw)}
   .library .filters {flex-wrap:nowrap;white-space:nowrap;overflow:auto;min-height:46px;margin-top:6px}
   .book-footer {min-height:42px}
 }
+
+/* Shared category picker in Map layers and the Factbook. */
+#options,#book-categories {
+  width:min(314px,calc(100vw - var(--space) - 74px));bottom:auto;
+  max-height:calc(100dvh - var(--nav) - 22px);overflow:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#41647e transparent;
+  background:#0a1a2bfa;box-shadow:0 12px 36px #0009;
+}
+#options h3,.scope-title strong {font-size:15px;font-weight:750;letter-spacing:-.2px}
+#options>label {padding:8px 0;font-size:13px}
+#map-categories {padding-bottom:13px;margin-bottom:13px;border-bottom:1px solid var(--line)}
+.scope-title,.scope-line,.scope-set label,.scope-hidden {display:flex;align-items:center;gap:9px}
+.scope-title {justify-content:space-between;margin-bottom:4px}
+.scope-title button,.scope-line button,.scope-hidden button,.scope-tip button,.widen-search {
+  color:var(--aqua);font-size:12px;font-weight:700;min-height:28px;
+}
+.scope-line {border-bottom:1px solid #95bde316;gap:5px}
+#options .scope-line label,.scope-line label {
+  flex:1;margin:0;color:#d9e7f3;font-size:13px;gap:10px;min-width:0;min-height:38px;
+  cursor:pointer;padding:4px 0;font-weight:600;
+}
+.scope-line label:hover,.scope-line:has(:checked) label {color:#fff}
+.scope-line small {margin-left:auto;font:11px var(--mono);color:#98aec1}
+.scope-line:has(:checked) small {color:var(--aqua)}
+.scope-line button {font-size:11px;padding:5px 6px;border-radius:6px;color:#9ab6c9;min-height:32px}
+.scope-line button:hover,.scope-line button:focus-visible {color:var(--aqua);background:#143041}
+#options .scope-line input,.scope-line input {
+  margin:0;padding:0;appearance:none;background:#041421;border:1px solid #6d8fa9;
+  border-radius:5px;width:17px;height:17px;display:grid;place-items:center;cursor:pointer;flex:none;
+}
+#options .scope-line input:checked,.scope-line input:checked {background:var(--aqua);border-color:var(--aqua)}
+#options .scope-line input:before,.scope-line input:before {
+  content:"";width:8px;height:4px;border-left:2px solid #061a21;border-bottom:2px solid #061a21;
+  transform:translateY(-1px) rotate(-45deg);background:none;border-radius:0;visibility:hidden;
+}
+#options .scope-line input:checked:before,.scope-line input:checked:before {visibility:visible}
+#options .scope-line.flagged label,.scope-line.flagged label {color:#ffd290}
+.scope-hint,.scope-tip {font-size:12px;line-height:1.55;color:#a2b9cc;margin-top:10px}
+.scope-tip {background:#132c3c;border-radius:10px;padding:9px 14px;margin:8px 0 14px}
+.scope-tip button,.scope-hidden button {text-decoration:underline;text-underline-offset:3px}
+#layers {position:relative}
+#layers.custom-layers:after {content:"";position:absolute;width:7px;height:7px;background:var(--aqua);border-radius:50%;top:4px;right:4px}
+.dialog-header {position:relative;gap:10px}
+#scope-chooser {margin-left:auto}
+#scope-open {padding:8px 11px;font-size:13px;min-height:34px;gap:7px;border-radius:9px;background:#123348;color:var(--aqua)}
+#scope-open .icon {width:16px;height:16px}
+#scope-open:after {content:"";display:block;width:6px;height:6px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+#scope-open[aria-expanded=true]:after {transform:translateY(2px) rotate(225deg)}
+#scope-open:hover,#scope-open[aria-expanded=true] {background:#1a465a;color:white}
+#book-categories {right:18px;top:calc(100% - 5px);z-index:6;width:min(318px,calc(100% - 30px));max-height:calc(82dvh - 92px)}
+.row-category {font:600 11px Manrope,sans-serif;color:var(--aqua);margin-right:7px}
+.row-category.flagged {color:#ffd290}
+.category-note {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin:7px 0}
+.scope-tag {background:#133e46;color:#99f6e6;padding:5px 8px;border-radius:6px;font:11px var(--mono);letter-spacing:.3px}
+.flagged .scope-tag {background:#4b3521;color:#ffd290}
+.review-status {font-size:12px;color:var(--muted)}
+.read-coordinates {white-space:nowrap}
+.scope-hidden {font-size:12px;color:#b2c6d7;flex-wrap:wrap;gap:3px 7px}
+.review-copy {width:100%;border-left:2px solid #4c8599;color:#d5e3eb;font-size:13px;line-height:1.55;padding-left:10px;overflow-wrap:anywhere}
+.flagged .review-copy {border-color:#eab36e;color:#ffe0ad}
+.review-copy small {display:block;font-size:12px;margin-top:3px;color:#bcd0df}
+.review-copy a {font-size:12px;display:inline-flex;gap:5px;align-items:center}
+.review-copy a .icon {width:13px;height:13px}
+#reader-category:not(:empty) {max-width:650px;margin:-17px auto 20px;padding:0 28px}
+@media(max-width:760px) {
+  #options {width:min(310px,calc(100vw - 71px));padding:14px}
+  .dialog-header {gap:7px}
+  #scope-open {font-size:12px;padding:8px 9px;gap:6px}
+  #dismiss {flex:none}
+  #reader-category:not(:empty) {padding-inline:21px;margin-top:-9px}
+  #book-categories {right:12px;max-height:calc(89dvh - 72px)}
+  aside:not(.detail) #card-category .review-copy {clear:both}
+  aside:not(.detail) #card-category:has(.review-copy) {clear:both;padding-top:4px}
+  aside:not(.detail):has(.category-note.flagged) .hero {display:none}
+  aside:not(.detail) .flagged .review-copy {font-size:12px}
+}
+@media(max-width:420px) {
+  .dialog-header:has(#scope-chooser:not([hidden])) h2 {font-size:18px;line-height:1.18}
+  #scope-open .icon {display:none}
+  #scope-open span {max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:355px) {
+  #scope-open span {max-width:54px}
+  .scope-line small {font-size:10px}
+  #options .scope-line label {gap:6px}
+  #options .scope-line button {padding-inline:3px}
+}
+@media(forced-colors:active) {
+  #options .scope-line input,.scope-line input {appearance:auto}
+  #options .scope-line input:before,.scope-line input:before {display:none}
+}

@@ -1,7 +1,7 @@
 import {regionalReader} from './regional.js';
 import {aerial} from './aerial.js';
 // Shared state keeps readers on the same page when they come back from an island.
-export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordinate,area,chart,extra,visited,select,selected,atlas,showIndex,bookmark,saved,copy}) {
+export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordinate,area,chart,extra,visited,select,selected,atlas,showIndex,bookmark,saved,copy,categoryNotice,rowCategory}) {
   const filters=[
     ['rich','Stories'],['all','All named'],['sights','Ocean sights'],['history','History'],
     ['people','People'],['economy','Livelihoods'],['nature','Nature'],['photos','Photos'],
@@ -25,7 +25,7 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
   const badgeList=p=>p.headline||p.tags?.slice(0,3).join(' · ')||p.topics.filter(t=>t!=='photos').slice(0,3).map(t=>names[t]).join(' · ');
   function result(p) {
     const photo=p.image?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(p.image)+'">':'<span class="symbol">'+icon(p.kind==='ocean'?'waves':p.topics.includes('photos')?'image':'pin')+'</span>';
-    const title='<span class="row-info"><b>'+esc(p.name)+'</b><small>'+(where(p).join(' · ')||kind(p))+'</small><small class="tags">'+esc(badgeList(p)||kind(p))+'</small></span>';
+    const title='<span class="row-info"><b>'+esc(p.name)+'</b><small>'+rowCategory(p)+(where(p).join(' · ')||kind(p))+'</small><small class="tags">'+esc(badgeList(p)||kind(p))+'</small></span>';
     return '<button class="row" data-place="'+esc(p.id)+'">'+photo+title+icon(visited(p.id)?'check':'right')+'</button>';
   }
   async function page(n,offset=0) {
@@ -47,14 +47,43 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
       $('book-page').disabled=res.pages<2;
       $('book-page').max=Math.max(1,res.pages);
       $('book-pages').textContent=' / '+fmt(Math.max(1,res.pages));
-      list.innerHTML=res.results.map(result).join('')||'<p class="empty">No matches here. Try a shorter search or another collection.</p>';
+      list.innerHTML=res.results.map(result).join('')||'<p class="empty">No matches in these categories. Try All named, another category or a shorter search.</p>';
       list.scrollTop=offset;
     } catch(e) {
       if(e.name!=='AbortError'&&list===$('guide-list')){
         $('book-count').textContent='Unavailable';
         list.innerHTML='<p>Couldn’t load the Factbook. Try another collection.</p>';
       }
-    } finally {list.removeAttribute('aria-busy');}
+    } finally {if(req===load)list.removeAttribute('aria-busy');}
+  }
+  function invalidate(){
+    clearTimeout(debounce);
+    load?.abort();
+    restore=0;state.page=1;
+    if(!$('dialog').open||!$('guide-list'))return;
+    $('guide-list').setAttribute('aria-busy','true');
+    $('book-count').textContent='Updating…';
+  }
+  function refresh(){
+    const counts=atlas().stats.book;
+    if(!counts||!$('dialog').open||!$('guide-list'))return;
+    for(const el of document.querySelectorAll('[data-total]'))el.textContent=fmt(counts[el.dataset.total]||0);
+    for(const btn of document.querySelectorAll('[data-filter]')){
+      const key=filters[+btn.dataset.filter][0];
+      btn.title=fmt(counts[key]||0)+' entries'+(key==='deep'?' with history, people, livelihoods and nature':'');
+    }
+    for(const opt of $('book-source').options){
+      if(names[opt.value])opt.textContent=names[opt.value]+' · '+fmt(counts[opt.value]||0);
+    }
+    if(state.topic==='rich'&&!counts.rich){
+      state.topic='all';
+      for(const btn of document.querySelectorAll('[data-filter]')){
+        const on=filters[+btn.dataset.filter][0]==='all';
+        btn.setAttribute('aria-pressed',String(on));
+        if(on)btn.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
+    }
+    page(1);
   }
   function library(start='',language='') {
     clearTimeout(debounce);
@@ -63,7 +92,8 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
       restore=0;
     }
     const counts=atlas().stats.book;
-    if(!counts?.rich)return showIndex();
+    if(!counts)return showIndex();
+    if(!counts.rich&&state.topic==='rich')state.topic='all';
     const buttons=[0,12,11,1,3,4,5,6,7,8,9,10,2].map(idx=>{
       const [key,title]=filters[idx];
       return '<button data-filter="'+idx+'" title="'+fmt(counts[key])+' entries'+(key==='deep'?' with history, people, livelihoods and nature':'')+'" aria-pressed="'+(key===state.topic)+'">'+title+'</button>';
@@ -71,7 +101,7 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
     const other=filters.slice(13).map(([key,label])=>'<option value="'+key+'" '+(key===state.topic&&!state.lang?'selected':'')+'>'+label+' · '+fmt(counts[key])+'</option>').join('')+
       '<optgroup label="Profiles by source language">'+editions.map(k=>[langName.of(k),k]).sort().map(([label,k])=>'<option value="lang-'+k+'" '+(k===state.lang?'selected':'')+'>'+esc(label)+'</option>').join('')+'</optgroup>';
     modal('Island Factbook',`
-      <div class="book-stats"><span><b>${fmt(counts.rich)}</b> stories &amp; profiles</span><span><b>${fmt(counts.all)}</b> named entries</span><span><b>${fmt(counts.photos)}</b> with imagery</span></div>
+      <div class="book-stats"><span><b data-total="rich">${fmt(counts.rich||0)}</b> stories &amp; profiles</span><span><b data-total="all">${fmt(counts.all||0)}</b> named entries</span><span><b data-total="photos">${fmt(counts.photos||0)}</b> with imagery</span></div>
       <div class="finder">
         <label>${icon('search')}<input aria-label="Search the Factbook" type="search" id="book-search" placeholder="Island, territory or subject" maxlength="95" autocomplete="off"></label>
         <button id="index-link">${icon('list')}Island index</button>
@@ -123,8 +153,8 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
       restore=$('guide-list').scrollTop;
       if(state.topic==='sights')return;
       e.stopPropagation();
-      await select(btn.dataset.place);
-      if(selected()?.id===btn.dataset.place)read(selected());
+      const place=await select(btn.dataset.place);
+      if(place)read(place);
     };
     page(state.page,restore);
   }
@@ -220,6 +250,13 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
     return '<figure><a href="'+esc(p.creditUrl)+'" target="_blank" rel="noopener"><img referrerpolicy="no-referrer" src="'+esc(p.image)+'" alt="'+esc(p.file||p.name)+'"></a><figcaption>'+
       (p.evidence?esc(p.caption)+' · '+credit(p.evidence,p.evidenceUrl)+'<br>':p.id==='n4046132'?'Pigeon guillemots on Buldir · ':p.file?'Related image · ':'')+credit(p.artist||p.credit,p.creditUrl)+(p.licenseUrl?' · '+credit(p.license||'License',p.licenseUrl):'')+'</figcaption></figure>';
   }
+  function opposite(p){
+    const other=p.card?.opposite;
+    return other?section('Across the planet',other.text)+'<button class="jump-across" data-place="'+esc(other.id)+'">'+icon('globe')+'Visit '+esc(other.name)+icon('arrow')+'</button>':'';
+  }
+  function refreshReferences(p){
+    if($('reader-opposite'))$('reader-opposite').innerHTML=opposite(p);
+  }
   function read(p) {
     if(!p)return;
     const b=p.book||{};
@@ -243,8 +280,9 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
         <button id="read-save" aria-label="Save place">${icon('bookmark')}</button>
         <button id="read-copy" title="Copy reading link">${icon('share')}</button>
       </div>
-      <div class="read-title"><div class="eyebrow">${record?esc(record.number)+' · ':''}${kind(p)} · ${coordinate(p.lat,p.lon,3)}</div>
+      <div class="read-title"><div class="eyebrow">${record?esc(record.number)+' · ':''}${kind(p)} · <span class="read-coordinates">${coordinate(p.lat,p.lon,3)}</span></div>
         <h2>${esc(p.name)}</h2><div class="where">${[...where(p),p.area?esc(area(p.area)):''].filter(Boolean).join(' · ')}</div></div>
+      <div id="reader-category">${categoryNotice(p,true)}</div>
       <div class="landscape">
         <div class="pictured">${landscape}</div>
         <div class="from-above" role="img" aria-label="Satellite view centered on the atlas marker" hidden></div>
@@ -259,7 +297,7 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
         ${b.tags?.length?'<div class="connections"><div class="eyebrow">Explore other islands by subject</div><div class="filters">'+b.tags.map(t=>'<button data-subject="'+esc(t)+'">'+esc(t)+icon('arrow')+'</button>').join('')+'</div></div>':''}
         ${p.image&&b.alternate?figure(b.alternate):''}
         ${sites(b)}${regional.port(b.port)}${research(b)}
-        ${record?.opposite?section('Across the planet',record.opposite.text)+'<button class="jump-across" data-place="'+esc(record.opposite.id)+'">'+icon('globe')+'Visit '+esc(record.opposite.name)+icon('arrow')+'</button>':''}
+        <div id="reader-opposite">${opposite(p)}</div>
         ${territory(b)}
         <div class="eyebrow">Atlas record</div>
         ${measures}
@@ -286,5 +324,5 @@ export function createFactbook({$,get,icon,esc,link,modal,fmt,where,kind,coordin
     };
     $('dialog-body').scrollTop=0;
   }
-  return {library,read,localNote:regional.localNote};
+  return {library,read,invalidate,refresh,refreshReferences,localNote:regional.localNote};
 }

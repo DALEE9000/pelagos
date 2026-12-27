@@ -574,6 +574,16 @@ export function createMap(onSelect) {
   resize();
   return {
     setPlaces:ps=>{places=ps;redraw();},
+    refreshScopes() {
+      // A different set of layers needs a fresh query even at the same camera.
+      clearTimeout(timer);
+      controller?.abort();
+      lastView=pendingView='';
+      more=[];places=[];points=[];shapes=[];
+      clearHover();
+      if(motion||pointers.size) redraw();
+      else settle();
+    },
     focus:p=>{focus=p;redraw();},
     pan:p=>move(p.lat,p.lon,v.zoom,470),
     reset:()=>move(home.lat,home.lon,1),

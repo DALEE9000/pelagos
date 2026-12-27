@@ -39,7 +39,7 @@ const link=(s)=>/^(https?:\/\/|\/api\/geometry\?)/i.test(s.url)?'<a href="'+esca
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const area=n=>n<.000001?'<1 m²':n<.01?fmt(n*1e6)+' m²':fmt(n)+' km²';
 const where=p=>[...new Set([p.country,p.region].filter(Boolean))].map(escape);
-const kind=p=>p.kind==='ocean'?'Ocean sight':p.kind==='archipelago'?'Archipelago':'Island';
+const kind=p=>p.kind==='ocean'?'Ocean sight':p.kind==='archipelago'?'Archipelago':p.scope==='ice'&&p.tag==='Ice rise'?'Ice rise':'Island';
 const compact=matchMedia('(max-width:760px)');
 const hash=()=>{try{return decodeURIComponent(location.hash.slice(1));}catch{return '';}};
 
@@ -51,10 +51,10 @@ function save(key,items) {
   catch {notify('Storage unavailable. Changes last for this session.');}
 }
 function snapshot(p) {
-  const {id,name,kind,region,country,lat,lon,image}=p;
-  return {id,name,kind,region,country,lat,lon,image};
+  const {id,name,kind,region,country,lat,lon,image,scope}=p;
+  return {id,name,kind,region,country,lat,lon,image,scope};
 }
-import {get,hosted} from './data-api.js';
+import {get,hosted,getScopes,setScopes} from './data-api.js';
 let notice;
 function notify(text) {
   $('toast').textContent=text;
@@ -70,6 +70,172 @@ async function copy(value) {
 const map=createMap(p=>select(p,false,true));
 let atlas={features:[],stats:{},sources:[]},selected,detail=false,seq=0;
 const journal=stored('journal'), saved=stored('saved');
+const categories={
+  ocean:'Ocean',freshwater:'Lakes & rivers',ice:'Ice',
+  historical:'Historical',other:'Unclassified',quarantine:'Quarantine'
+};
+const categoryKeys=Object.keys(categories);
+const sight=p=>p.kind==='ocean'&&p.scope!=='quarantine';
+const category=p=>sight(p)?'Ocean sight':categories[p.scope]||kind(p);
+const outside=p=>p.scope&&!sight(p)&&!getScopes().includes(p.scope);
+const rowCategory=p=>p.scope&&(!sight(p)&&p.scope!=='ocean'||outside(p))?
+  '<span class="row-category '+(p.scope==='quarantine'?'flagged':'')+'">'+escape(category(p))+'</span>':'';
+
+function categoryNotice(p,reader=false){
+  if(!p.scope&&!p.review)return '';
+  const flagged=p.scope==='quarantine',review=p.review;
+  const label='<span class="scope-tag">'+escape(category(p))+'</span>'+
+    (review&&!flagged?'<span class="review-status">Reviewed record</span>':'');
+  const hidden=outside(p)?'<div class="scope-hidden">Outside your filters <button type="button" data-include="'+escape(p.scope)+'">Include category</button></div>':'';
+  let detail='';
+  if(review){
+    const {reason,source,originalName,originalLat,originalLon}=review;
+    const original=[originalName,Number.isFinite(originalLat)&&Number.isFinite(originalLon)?coordinate(originalLat,originalLon,4):''].filter(Boolean);
+    const attribution=typeof source==='string'&&/^https?:\/\//i.test(source)?link({name:'Review source',url:source}):
+      typeof source==='object'&&source?.url?link({name:source.name||'Review source',url:source.url}):escape(source);
+    detail='<div class="review-copy">'+escape(reason||'This entry needs further review.')+
+      (original.length?'<small>Original record · '+escape(original.join(' · '))+'</small>':'')+
+      (attribution?'<small>'+attribution+'</small>':'')+'</div>';
+  }else if(flagged)detail='<div class="review-copy">This entry needs further review. Its name or position may be unreliable.</div>';
+  if(!reader&&!detail&&!hidden&&(!p.scope||p.scope==='ocean'||sight(p)))return '';
+  return '<div class="category-note'+(flagged?' flagged':'')+'" role="note">'+label+hidden+detail+'</div>';
+}
+
+function scopeControls(){
+  return '<div class="scope-title"><strong>Island categories</strong><button type="button" data-scope-action="all">Select all</button></div>'+
+    '<div class="scope-set" role="group" aria-label="Island categories">'+categoryKeys.map(k=>
+      '<div class="scope-line'+(k==='quarantine'?' flagged':'')+'"><label>'+
+        '<input type="checkbox" data-scope="'+k+'" aria-label="'+categories[k]+'">'+categories[k]+
+        '<small data-scope-count="'+k+'"></small></label>'+
+        '<button type="button" data-only="'+k+'" aria-label="Show only '+categories[k]+'">Only</button></div>').join('')+
+    '</div><div class="scope-hint" role="status"></div>';
+}
+$('map-categories').innerHTML=$('book-categories').innerHTML=scopeControls();
+function syncScopes(message=''){
+  const scopes=getScopes();
+  const counts=atlas.stats.scopes||{};
+  for(const input of document.querySelectorAll('[data-scope]'))input.checked=scopes.includes(input.dataset.scope);
+  for(const count of document.querySelectorAll('[data-scope-count]')){
+    const n=counts[count.dataset.scopeCount];
+    count.textContent=n==null?'':fmt(n);
+  }
+  const label=scopes.length===1?categories[scopes[0]]:scopes.length===categoryKeys.length?'All categories':scopes.length+' categories';
+  $('scope-open').querySelector('span').textContent=label;
+  $('scope-open').setAttribute('aria-label','Island categories · '+label);
+  $('layers').classList.toggle('custom-layers',scopes.length!==1||scopes[0]!=='ocean');
+  $('layers').title='Map layers · '+label;
+  for(const hint of document.querySelectorAll('.scope-hint')){
+    hint.textContent=message||'Filters apply to the map, search and Factbook. Quarantine contains records flagged for review.';
+  }
+}
+function positionLayers(){
+  const panel=$('options');
+  if(panel.hidden)return;
+  const top=$('controls').getBoundingClientRect().top;
+  const nav=document.querySelector('header').getBoundingClientRect().bottom;
+  const space=document.documentElement.clientHeight-nav;
+  panel.style.top=Math.round(nav+Math.max(8,(space-panel.offsetHeight)/2)-top)+'px';
+}
+function toggleBookScopes(open){
+  $('book-categories').hidden=!open;
+  $('scope-open').setAttribute('aria-expanded',String(open));
+}
+$('scope-open').onclick=()=>toggleBookScopes($('book-categories').hidden);
+$('scope-chooser').addEventListener('focusout',e=>{
+  if(e.relatedTarget&&!$('scope-chooser').contains(e.relatedTarget))toggleBookScopes(false);
+});
+$('dialog').addEventListener('cancel',e=>{
+  if($('book-categories').hidden)return;
+  e.preventDefault();toggleBookScopes(false);$('scope-open').focus();
+});
+window.addEventListener('resize',positionLayers);
+let scopeRequest,committed=getScopes();
+async function changeScopes(next){
+  if(!next.length){
+    syncScopes('Keep one category selected. Choose Only to switch to a different category.');
+    return;
+  }
+  scopeRequest?.abort();
+  const request=scopeRequest=new AbortController();
+  setScopes(next);
+  syncScopes('Updating categories…');
+  map.refreshScopes();
+  if(!results.hidden)suggest();
+  if(selected)refreshNotices();
+  book.invalidate();
+  zones=null;
+  filters.page=1;
+  if($('dialog').open&&$('index-results'))refreshIndex();
+  try{
+    const response=await get('atlas',request.signal);
+    if(request.signal.aborted)return;
+    atlas=response;
+    committed=getScopes();
+    syncScopes();
+  }catch(error){
+    if(request.signal.aborted)return;
+    setScopes(committed);
+    syncScopes('Unable to load these categories. Your previous filters have been restored.');
+    map.refreshScopes();
+    if(selected)refreshNotices();
+    zones=null;
+    if($('dialog').open&&$('index-results'))refreshIndex();
+  }
+  map.setPlaces(atlas.features);
+  if(!results.hidden)suggest();
+  book.refresh();
+  positionLayers();
+  if(selected)refreshReferences(selected,request);
+}
+async function refreshReferences(current,request){
+  // The nearby list and antipode can change independently of the selection.
+  let profile;
+  try{
+    profile=await get('place?id='+encodeURIComponent(current.id),request.signal);
+  }catch{return;}
+  if(request.signal.aborted||selected!==current||profile?.id!==current.id)return;
+  const note=current.card?.notes?.[noteIndex];
+  selected=profile;
+  map.focus(profile);
+  noteIndex=Math.max(0,profile.card?.notes?.findIndex(n=>n.title===note?.title&&n.via===note?.via)??0);
+  if(!$('dossier').hidden){
+    const scroll=$('dossier').querySelector('.scroll')?.scrollTop||0;
+    const expanded=$('remote')?.getAttribute('aria-expanded')==='true';
+    dossier(profile);
+    if(expanded&&$('remote')){
+      $('remote').setAttribute('aria-expanded','true');
+      $('remote-info').hidden=false;
+      map.resize();
+    }
+    $('dossier').querySelector('.scroll').scrollTop=scroll;
+  }
+  if($('dialog').open&&$('reader-category')){
+    const nearby=$('dialog-body').querySelector('[data-nearby]');
+    if(nearby)nearby.innerHTML=nearbyRows(profile);
+    book.refreshReferences(profile);
+  }
+}
+function refreshNotices(){
+  const notice=$('card-category');
+  if(notice)notice.innerHTML=categoryNotice(selected);
+  const read=$('reader-category');
+  if(read)read.innerHTML=categoryNotice(selected,true);
+  map.resize();
+}
+document.addEventListener('change',event=>{
+  const k=event.target.dataset.scope;
+  if(k)changeScopes(categoryKeys.filter(id=>id===k?event.target.checked:getScopes().includes(id)));
+});
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#scope-chooser,[data-browse-scopes]'))toggleBookScopes(false);
+  const btn=event.target.closest('[data-only],[data-scope-action],[data-include]');
+  if(!btn)return;
+  if(btn.dataset.only)changeScopes([btn.dataset.only]);
+  else if(btn.dataset.include)changeScopes([...getScopes(),btn.dataset.include]);
+  else changeScopes(categoryKeys.slice());
+});
+syncScopes();
+
 const ranks=['Explorer','Navigator','Wayfinder','Cartographer','Oceanographer','Admiral'];
 const rankMarks=[0,50,150,400,1000,2500];
 const missions=[
@@ -113,6 +279,14 @@ function progress() {
   return {xp,title,next,percent};
 }
 function visit(p,quiet) {
+  // Refresh legacy snapshots when an updated record is opened.
+  for(const [name,list] of [['saved',saved],['journal',journal]]){
+    const item=list.find(s=>s.id===p.id);
+    if(item&&(item.scope!==p.scope||item.name!==p.name)){
+      Object.assign(item,snapshot(p));
+      save(name,list);
+    }
+  }
   if(!visited(p.id)) {
     journal.unshift(snapshot(p));save('journal',journal);
     const mission=missions.find(m=>m[2].some(([id])=>id===p.id)&&complete(m));
@@ -135,7 +309,7 @@ function bookmark() {
 
 function rows(list) {
   return list.map(p=>{
-    const subtitle=where(p).join(' · ')||kind(p);
+    const subtitle=rowCategory(p)+(where(p).join(' · ')||kind(p));
     const distance=p.distance!=null?(p.distance<1?fmt(p.distance*1000)+' m':fmt(p.distance)+' km')+' · ':'';
     const photo=p.image?'<img alt="" src="'+escape(p.image)+'" loading="lazy">':'<span class="symbol">'+icon(p.kind==='ocean'?'waves':'pin')+'</span>';
     return '<button class="row" data-place="'+escape(p.id)+'">'+photo+'<span class="row-info"><b>'+escape(p.name)+'</b><small>'+distance+subtitle+'</small></span>'+icon('right')+'</button>';
@@ -180,6 +354,9 @@ function photo(p) {
   const camera=p.relation==='vicinity'?'<span class="camera-label">Nearby view</span>':p.source==='Commons · camera location'?'<span class="camera-label" title="'+escape(p.evidence)+'">View from island</span>':'';
   return p.image?'<button id="inspect" title="Enlarge photograph" aria-label="Enlarge photograph"><img alt="'+escape(p.caption||p.name)+'" src="'+escape(p.image)+'"></button>'+credit+camera:chart(p);
 }
+function nearbyRows(p){
+  return p.nearby?.length?'<div class="section"><h3>Nearby places</h3>'+rows(p.nearby)+'</div>':'';
+}
 function extra(p,facts) {
   const all=[...(p.sources||[])];
   if(p.creditUrl) all.push({name:'Photo · '+p.credit,url:p.creditUrl});
@@ -190,7 +367,7 @@ function extra(p,facts) {
   }).join('')+'</dl>':'';
   const sections=(p.sections||[]).map(s=>'<h3>'+escape(s.title)+'</h3><p>'+escape(s.text)+'</p>').join('');
   const aliases=p.aliases?.length?'<h3>Also known as</h3><p>'+p.aliases.map(escape).join(' · ')+'</p>':'';
-  const nearby=p.nearby?.length?'<div class="section"><h3>Nearby places</h3>'+rows(p.nearby)+'</div>':'';
+  const nearby='<div data-nearby>'+nearbyRows(p)+'</div>';
   const exportLink=hosted&&p.geometry?'<a href="#" data-outline>Download display outline · GeoJSON'+icon('ext')+'</a>':'';
   const sources=all.length?'<div class="section"><h3>Sources</h3>'+all.map(link).join('')+exportLink+'</div>':'';
   return '<div class="extra">'+rest+sections+aliases+nearby+sources+'</div>';
@@ -221,7 +398,7 @@ function dossier(p) {
     const mins=p.book.daylight[0];
     ranked.push({label:'June daylight',value:Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m'});
   }
-  if(record&&ranked.length<3&&p.nearby?.length) {
+  if(record&&ranked.length<3&&Number.isFinite(p.nearby?.[0]?.distance)) {
     const dist=p.nearby[0].distance;
     ranked.push({label:'Next pin',value:dist<1?fmt(Math.round(dist*1000))+' m':fmt(+dist.toFixed(1))+' km'});
   }
@@ -240,7 +417,8 @@ function dossier(p) {
     <div id="remote-info" hidden>Distance to ${escape(record.town)} · ${fmt(record.distance)} km. The score ranks distance to the closest GeoNames cities500 town among all atlas pins. A town on the same island counts, even far out at sea. Smaller settlements may be closer.</div>`:'';
   const location=where(p).join('<i></i>')||escape(p.tag);
   const title='<h1 title="'+escape(p.name)+'">'+escape(p.name)+'</h1>';
-  const hero='<div class="hero"><span class="category"><i class="'+(p.kind==='ocean'?'diamond':'dot')+'"></i>'+kind(p)+'</span>'+photo(p)+'</div>';
+  const heroLabel=p.scope==='ocean'&&!sight(p)?'Ocean '+kind(p).toLowerCase():kind(p);
+  const hero='<div class="hero"><span class="category"><i class="'+(p.kind==='ocean'?'diamond':'dot')+'"></i>'+heroLabel+'</span>'+photo(p)+'</div>';
   card.hidden=false;
   card.classList.toggle('detail',detail);
   card.innerHTML=`
@@ -253,6 +431,7 @@ function dossier(p) {
       ${detail?'':hero}
       <div class="body">
         ${classification}${detail?'':title}
+        <div id="card-category">${categoryNotice(p)}</div>
         <div class="where">${location}</div>
         <button class="position" title="Copy coordinates">${icon('pin')}${coordinate(p.lat,p.lon,4)}${icon('copy')}</button>
         ${stats}${remoteness}
@@ -285,7 +464,7 @@ function dossier(p) {
     modal(p.name,'<img class="full-photo" src="'+escape(p.image)+'" alt="'+escape(p.caption||p.name)+'">'+(p.evidence?'<p>'+escape(p.evidence)+'</p>':'')+credit+license);
   };
   $('close-card').onclick=collapse;
-  $('share').onclick=()=>copy(window.location.href);
+  $('share').onclick=()=>copy(location.href.split('#')[0]+'#'+encodeURIComponent(p.id));
   card.querySelector('.position').onclick=()=>copy(p.lat.toFixed(6)+', '+p.lon.toFixed(6));
   $('expand').onclick=()=>{
     detail=!detail;dossier(p);
@@ -303,8 +482,18 @@ function collapse() {
 }
 function activate(p,initial=false,local=false) {
   if (!p?.id) return;
+  if(p.redirectFrom){
+    for(const [name,list] of [['saved',saved],['journal',journal]]){
+      const i=list.findIndex(item=>item.id===p.redirectFrom);
+      if(i===-1)continue;
+      list.splice(i,1);
+      if(!list.some(item=>item.id===p.id))list.splice(i,0,snapshot(p));
+      save(name,list);
+    }
+  }
   selected=p;detail=false;noteIndex=0;
-  if(hash()!==p.id && !initial) history.pushState(null,'','#'+encodeURIComponent(p.id));
+  if(p.redirectFrom&&hash()===p.redirectFrom)history.replaceState(null,'','#'+encodeURIComponent(p.id));
+  else if(hash()!==p.id && !initial) history.pushState(null,'','#'+encodeURIComponent(p.id));
   document.title=p.name+' · Pelagos';
   visit(p,initial);
   map.focus(p);
@@ -318,14 +507,14 @@ async function select(p,initial=false,local=false) {
   const key=++seq;
   hideSearch();
   $('dialog').close();
-  $('options').hidden=true;$('layers').setAttribute('aria-expanded',false);
+  if(!initial){$('options').hidden=true;$('layers').setAttribute('aria-expanded',false);}
   try {
     const place=await get('place?id='+encodeURIComponent(id));
-    if(seq===key) activate(place,initial,local);
+    if(seq===key){activate(place,initial,local);return place;}
   } catch {
     if(key!==seq) return;
     const fallback=atlas.features.find(f=>f.id===id);
-    if(fallback) activate(fallback,initial,local);
+    if(fallback){activate(fallback,initial,local);return fallback;}
     else notify('Place unavailable. Try another island.');
   }
 }
@@ -342,21 +531,36 @@ $('random').onclick=async()=>{
 function reset() {
   hideSearch();
   if(hash()) history.pushState(null,'',location.pathname+location.search);
-  select('bora-bora',true);
-  map.reset();
+  if(getScopes().includes('ocean'))map.reset();
+  return startingPlace();
+}
+async function startingPlace(){
+  const scopes=getScopes();
+  if(scopes.includes('ocean'))return select('bora-bora',true);
+  // On a fresh visit, use the same stable first entry as the selected shelf.
+  const ticket=++seq;
+  try{
+    const {results}=await get('book?topic=all&page=1');
+    if(ticket!==seq||scopes.join()!==getScopes().join())return;
+    if(!results.length){map.reset();return;}
+    const current=await select(results[0].id,true);
+    if(current)map.jump(current);
+  }catch{
+    if(ticket===seq)notify('Choose a place on the map or in the Factbook.');
+  }
 }
 $('home').onclick=reset;
 $('explore').onclick=reset;
 async function openLink(){
   const key=hash();
   if(key==='factbook'||key.startsWith('factbook/')){
-    if(!selected)await select('bora-bora',true);
+    if(!selected)await startingPlace();
     book.library(...key.split('/').slice(1,3));
   }else if(key.startsWith('read/')){
     const target=key.slice(5);
     history.replaceState(null,'','#'+encodeURIComponent(target));
-    await select(target);
-    if(selected?.id===target)book.read(selected);
+    const place=await select(target);
+    if(place)book.read(place);
   }else if(key)await select(key);
   else reset();
 }
@@ -375,7 +579,7 @@ document.addEventListener('click',e=>{
   }
   const row=e.target.closest('[data-place]');
   if(row) select(row.dataset.place);
-  if(!e.target.closest('.search-wrap')) hideSearch();
+  if(!e.target.closest('.search-wrap,#options,#layers,.widen-search')) hideSearch();
   if(!e.target.closest('#options,#layers')) {
     $('options').hidden=true;$('layers').setAttribute('aria-expanded',false);
   }
@@ -383,8 +587,15 @@ document.addEventListener('click',e=>{
 $('layers').onclick=()=>{
   $('options').hidden=!$('options').hidden;
   $('layers').setAttribute('aria-expanded',!$('options').hidden);
+  if(!$('options').hidden){
+    $('options').scrollTop=0;
+    if(compact.matches&&!results.hidden)hideSearch();
+    positionLayers();
+  }
 };
 function modal(title,body) {
+  toggleBookScopes(false);
+  $('scope-chooser').hidden=title!=='Island Factbook'&&title!=='Island index';
   $('dialog').classList.remove('catalog','library','reader','directory');
   if($('dialog').open) $('dialog').close();
   $('dialog-title').textContent=title;
@@ -397,7 +608,7 @@ function modal(title,body) {
 const filters={zone:'',size:'',named:'',sort:'name',page:1};
 let zones, indexRequest;
 function indexRow(p) {
-  const location=escape(p.country||p.region||'');
+  const location=rowCategory(p)+escape(p.country||p.region||'');
   const land=p.area!=null?escape(area(p.area)):'Area unavailable';
   const town=p.townKm==null?'':(p.townKm<1?fmt(p.townKm*1000)+' m':fmt(p.townKm)+' km')+' to town';
   return '<button class="row" data-place="'+escape(p.id)+'"><span class="row-info"><b>'+escape(p.name)+'</b><small>'+location+'</small></span><span class="measure"><b>'+land+'</b><small>'+town+'</small></span>'+icon('right')+'</button>';
@@ -483,18 +694,32 @@ async function showIndex() {
   };
   $('page-number').onchange=jump;
   $('paging').onsubmit=e=>{e.preventDefault();jump();};
+  refreshIndex();
+}
+let zoneRequest;
+async function refreshIndex(){
+  const form=$('index-form');
+  if(!form)return;
+  zoneRequest?.abort();
+  const request=zoneRequest=new AbortController();
   showPage(filters.page);
   try {
-    zones ||= await get('zones');
-    if(form!==$('index-form')) return;
+    const data=zones||await get('zones',request.signal);
+    if(request.signal.aborted||form!==$('index-form'))return;
+    zones=data;
+    $('zones').replaceChildren(new Option('All zones',''));
     for(const zone of zones) {
       const opt=new Option(zone.name,zone.code);
       opt.title=zone.name+' · '+fmt(zone.count);
       $('zones').add(opt);
     }
-    reflect();
+    if(filters.zone&&!zones.some(z=>z.code===filters.zone)){
+      filters.zone='';
+      showPage(1);
+    }
+    $('zones').value=filters.zone;
   } catch {
-    if(form===$('index-form')) $('zones').options[0].text='Zones unavailable';
+    if(!request.signal.aborted&&form===$('index-form')) $('zones').options[0].text='Zones unavailable';
   }
 }
 function missionCard([title,symbol,clues]) {
@@ -502,9 +727,10 @@ function missionCard([title,symbol,clues]) {
   const done=count===clues.length;
   const list=clues.map(([id,clue])=>{
     const p=atlas.features.find(f=>f.id===id);
-    if(!p) return '';
     const seen=visited(id);
-    return '<button class="clue" data-place="'+id+'">'+icon(seen?'check':'target')+'<span>'+escape(clue)+'<small>'+(seen?escape(p.name):'Reveal and visit')+'</small></span>'+icon('right')+'</button>';
+    const name=p?.name||journal.find(entry=>entry.id===id)?.name;
+    const prompt=seen&&name?escape(name):p?'Reveal and visit':'Reveal outside filters';
+    return '<button class="clue" data-place="'+id+'">'+icon(seen?'check':'target')+'<span>'+escape(clue)+'<small>'+prompt+'</small></span>'+icon('right')+'</button>';
   }).join('');
   return '<details class="mission '+(done?'complete':'')+'"><summary>'+icon(done?'check':symbol)+'<b>'+escape(title)+'</b><span>'+count+' / '+clues.length+'</span>'+icon('right')+'</summary>'+list+'</details>';
 }
@@ -514,9 +740,16 @@ $('dialog').onclick=e=>{
   const rect=$('dialog').getBoundingClientRect();
   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) $('dialog').close();
 };
-const book=createFactbook({$,get,icon,esc:escape,link,modal,fmt,where,kind,coordinate,area,chart,extra,visited,select,selected:()=>selected,atlas:()=>atlas,showIndex,bookmark,saved,copy});
+const book=createFactbook({$,get,icon,esc:escape,link,modal,fmt,where,kind,coordinate,area,chart,extra,visited,select,selected:()=>selected,atlas:()=>atlas,showIndex,bookmark,saved,copy,categoryNotice,rowCategory});
 $('guide').onclick=()=>{hideSearch();book.library();};
-$('saved').onclick=()=>modal('Saved places',rows(saved)||'<p>Tap the bookmark on a place to add it to this collection.</p>');
+const collectionHint='<div class="scope-tip">Saved places and discoveries stay available across categories. <button type="button" data-browse-scopes>Browse categories</button></div>';
+$('saved').onclick=()=>modal('Saved places',collectionHint+(rows(saved)||'<p>Tap the bookmark on a place to add it to this collection.</p>'));
+$('dialog-body').addEventListener('click',e=>{
+  if(!e.target.closest('[data-browse-scopes]'))return;
+  book.library('all');
+  toggleBookScopes(true);
+  $('scope-open').focus();
+});
 $('progress').onclick=()=>{
   const {title,xp,percent,next}=progress();
   const count=atlas.features.filter(f=>journal.some(p=>p.id===f.id)).length;
@@ -524,7 +757,8 @@ $('progress').onclick=()=>{
     <div class="journal"><span class="badge">${icon('star')}</span>
       <div><strong>${title}</strong> <small>${fmt(xp)} XP</small><span class="xp"><span style="width:${percent}%"></span></span></div>
     </div>
-    <p>${next?fmt(next-xp)+' XP until your next rank. ':''}You’ve explored ${fmt(journal.length)} places, including ${count} of ${atlas.features.length} expedition landmarks.</p>
+    <p>${next?fmt(next-xp)+' XP until your next rank. ':''}You’ve explored ${fmt(journal.length)} places across all categories.${atlas.features.length?' You’ve visited '+count+' of the '+atlas.features.length+' landmarks in view.':''}</p>
+    ${collectionHint}
     <div class="kicker">Missions · ${missions.filter(complete).length} of ${missions.length} complete</div>
     <p>Follow the clues on the globe or reveal a destination. Earn 10 XP per new place and 20 bonus XP per mission.</p>
     <div class="missions">${missions.map(missionCard).join('')}</div>
@@ -539,6 +773,8 @@ $('about').onclick=()=>{
     <h3>Reading the Factbook</h3><p>Stories include original field notes and automatically selected passages from credited sources. Historical accounts, populations and access details may be outdated. Map labels can include island groups, duplicate names and inland islands. Related images may show nearby scenery. Most images need a connection.</p>
     <h3>Island cards</h3><p>Use the arrows for more notes. You can look up a number like P041475 in the globe search. Remoteness ranks distance to a town in the cities500 survey. Across the planet finds the individual island pin closest to your antipode, the point directly through Earth. Distances use map pins, including inland islands, and ignore coastlines.</p>
     <h3>Using the globe</h3><p>Drag to rotate, scroll or pinch to zoom, and select a marker to read its profile. Zoom closer to reveal more places. Satellite close-ups need an internet connection.</p>
+    <h3>Island categories</h3><p>Ocean is selected by default. Open Map layers or the category selector in the Factbook to include lakes and rivers, ice, historical records or entries with an uncertain setting. Quarantine holds records flagged for review. Direct links and saved places always open.</p>
+    <p>Category estimates use shoreline data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> and other geographic sources. Estuaries, seasonal channels and ice shelves can be difficult to classify. <a href="https://projects.thealphabetagency.com/pelagos/data/location-review.csv" target="_blank" rel="noopener">Download the location review (CSV)</a></p>
     <h3>Keyboard controls</h3><p>Focus the globe to move with arrow keys. Use + or − to zoom, / to search, R for a surprise and Esc to close panels.</p>
     <h3>Sources and credits</h3>
     ${sources.map(s=>link(s)+(s.description?'<p>'+escape(s.description)+'</p>':'')).join('')}
@@ -564,12 +800,14 @@ function suggest() {
   }
   results.innerHTML='<div class="empty">Searching…</div>';
   debounce=setTimeout(async()=>{
-    lookup=new AbortController();
+    const request=lookup=new AbortController();
     try {
       const query=q.replaceAll('−','-');
-      const list=await get('search?q='+encodeURIComponent(query),lookup.signal);
+      const list=await get('search?q='+encodeURIComponent(query),request.signal);
       const coordinates=/^[-+]?\d+(\.\d+)?\s*,\s*[-+]?\d+(\.\d+)?$/.test(query);
-      results.innerHTML=list.length?(coordinates?'<div class="kicker">Closest places</div>':'')+rows(list):'<div class="empty">No places found. Try a shorter name.</div>';
+      if(request.signal.aborted||input.value.trim()!==q)return;
+      results.innerHTML=list.length?(coordinates?'<div class="kicker">Closest places</div>':'')+rows(list):
+        '<div class="empty">No places found. '+(getScopes().length<categoryKeys.length?'<button class="widen-search" type="button" data-scope-action="all">Search all categories</button>':'Try a shorter name.')+'</div>';
     } catch(e) {if(e.name!=='AbortError') results.innerHTML='<div class="empty">Search is unavailable. Try again.</div>';}
   },160);
 }
@@ -596,8 +834,8 @@ input.onkeydown=e=>{
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||$('dialog').open) return;
   if(e.key==='Escape') {
-    if(!results.hidden) hideSearch();
-    else if(!$('options').hidden) $('layers').click();
+    if(!$('options').hidden) {$('layers').click();$('layers').focus();}
+    else if(!results.hidden) hideSearch();
     else collapse();
     return;
   }
@@ -611,13 +849,15 @@ document.addEventListener('keydown',e=>{
 async function start() {
   progress();
   try {
-    atlas=await get('atlas');
+    const response=await get('atlas');
+    if(!scopeRequest)atlas=response;
+    syncScopes();
     map.setPlaces(atlas.features);
     if(hash()) await openLink();
     else {
-      const first=atlas.features.find(p=>p.id==='bora-bora');
+      const first=getScopes().includes('ocean')&&atlas.features.find(p=>p.id==='bora-bora');
       if(first) activate(first,true);
-      await select('bora-bora',true);
+      await startingPlace();
     }
   } catch {notify('Could not connect to the atlas. Reload to retry.');}
 }

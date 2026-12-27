@@ -6,6 +6,9 @@ root=Path(__file__).resolve().parents[1]
 def files():
     for name in ('index.html','server.py','Start Pelagos.cmd','README.md','.gitignore'):
         yield root/name
+    for p in sorted((root/'catalog').rglob('*.bin')):
+        if p.parent.name not in ('sites','profiles','plus','near'):
+            yield p
     for d in ('tools','tests','data','public'):
         for p in sorted((root/d).rglob('*')):
             if not p.is_file() or '__pycache__' in p.parts or 'screens' in p.parts:continue

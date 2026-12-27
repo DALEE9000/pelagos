@@ -59,9 +59,9 @@
         <button id="in" title="Zoom in (+)" data-icon="plus"></button>
         <button id="out" title="Zoom out (−)" data-icon="minus"></button>
       </div>
-      <button id="layers" title="Map layers" data-icon="layers" aria-expanded="false"></button>
-      <button id="locate" title="Center selected place" data-icon="target"></button>
-      <div id="options" class="popover" hidden>
+      <button id="layers" title="Map layers" data-icon="layers" aria-controls="options" aria-expanded="false"></button>
+      <div id="options" class="popover" role="region" aria-label="Map layers and categories" hidden>
+        <div id="map-categories"></div>
         <h3>Map layers</h3>
         <label><span class="dot"></span>Islands<input type="checkbox" id="islands" checked></label>
         <label><span class="diamond"></span>Ocean sights<input type="checkbox" id="sights" checked></label>
@@ -71,6 +71,7 @@
         <label title="Natural Earth land boundaries. Dashes indicate disputed or indefinite lines."><span data-icon="layers"></span>National borders<input type="checkbox" id="borders"></label>
         <label><span data-icon="image"></span>Satellite close-ups<input type="checkbox" id="imagery" checked></label>
       </div>
+      <button id="locate" title="Center selected place" data-icon="target"></button>
     </section>
     <div id="legend">
       <span><i class="dot"></i>Island</span><span><i class="diamond"></i>Ocean sight</span>
@@ -88,7 +89,14 @@
     <div id="toast" role="status" hidden></div>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
-    <div class="dialog-header"><h2 id="dialog-title"></h2><button id="dismiss" data-icon="close" title="Close"></button></div>
+    <div class="dialog-header">
+      <h2 id="dialog-title"></h2>
+      <div id="scope-chooser" hidden>
+        <button type="button" id="scope-open" aria-controls="book-categories" aria-expanded="false" title="Island categories" data-icon="layers"><span>Ocean</span></button>
+        <div id="book-categories" class="popover" role="region" aria-label="Island categories" hidden></div>
+      </div>
+      <button id="dismiss" data-icon="close" title="Close"></button>
+    </div>
     <div id="dialog-body"></div>
   </dialog>
   <noscript>This interactive atlas needs JavaScript. Enable it and reload.</noscript>

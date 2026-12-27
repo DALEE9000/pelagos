@@ -505,6 +505,19 @@ class Handler(SimpleHTTPRequestHandler):
     def list_directory(self,path):self.send_error(404)
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path.startswith('/catalog/'):
+            # Only expose compiled reader blocks, never private source archives.
+            if not re.fullmatch(r'/catalog/(?:[a-z]+/)?[a-zA-Z0-9_-]+\.bin',url.path):
+                return self.send_error(404)
+            target=PUBLIC.parent/url.path[1:]
+            if not target.is_file():return self.send_error(404)
+            blob=target.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type','application/octet-stream')
+            self.send_header('Content-Length',str(len(blob)))
+            self.end_headers()
+            self.wfile.write(blob)
+            return
         if url.path in ('/','/index.html'):
             page=(PUBLIC.parent/'index.html').read_bytes().replace(b' data-pages',b'').replace(b'"public/',b'"/')
             self.send_response(200)
