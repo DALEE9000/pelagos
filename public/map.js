@@ -384,6 +384,7 @@ export function createMap(onSelect) {
     syncProjection();
     const params={...bounds(v),zoom:Math.floor(v.level)};
     if(!Object.values(params).every(Number.isFinite)) return;
+    params.lines=$('lines').checked?'1':'0';
     const view='view?'+new URLSearchParams(params);
     if(controller&&!controller.signal.aborted&&pendingView===view) return;
     controller?.abort();
@@ -565,7 +566,7 @@ export function createMap(onSelect) {
     const d={ArrowLeft:[0,-k],ArrowRight:[0,k],ArrowUp:[k,0],ArrowDown:[-k,0]}[e.key];
     if(d) {e.preventDefault();move(v.lat+d[0],v.lon+d[1]/Math.max(.04,v.c),v.zoom,165);}
   });
-  $('options').onchange=redraw;
+  $('options').onchange=e=>e.target.id==='lines'?settle():redraw();
   new ResizeObserver(resize).observe(canvas);
   const refreshFonts=()=>{widths.clear();redraw();};
   document.fonts.ready.then(refreshFonts);

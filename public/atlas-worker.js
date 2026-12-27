@@ -13,6 +13,9 @@ async function block(path) {
     if(!res.ok)throw Error(path+' '+res.status);
     const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
     const size=Number(res.headers.get('content-length'))||140000;
+    // The large on-demand directories already have a dedicated promise.
+    // Avoid evicting the active coastline when one of them opens.
+    if(path==='library'||path==='survey')return data;
     cache.set(path,{data,size});total+=size;
     while(total>4500000&&cache.size>1){
       const oldest=cache.keys().next().value;
@@ -67,7 +70,7 @@ async function view(q,request){
   const tier=z<=5?0:z<=9?1:2,step=[360,15,3][tier];
   const caps=q.closest?Infinity:(z<4?105:260);
   const u=[];
-  if(tier===0)u.push('0-0-0');
+  if(tier===0)u.push(z<5?'globe-'+Math.max(3,z):'0-0-0');
   else {
     tileKeys||=new Set(await tiles());
     for(let y=Math.floor((s+90)/step);y<=Math.floor((n+90)/step);y++){
@@ -135,6 +138,7 @@ async function subjects(terms){
   return sets;
 }
 function namesOf(rows){return normalized||=rows.map(r=>fold(r[1]));}
+let lastBook,lastIndex;
 async function book(q){
   const topic=q.topic||'rich',input=fold(q.q);
   if(!input&&!q.lang&&(!q.page||q.page==='1')){
@@ -142,6 +146,9 @@ async function book(q){
     if(pre)return {...pre,results:pre.results.map(media)};
   }
   const {fields,rows}=await books(),bit=2**fields.indexOf(topic);
+  const key=JSON.stringify([topic,input,q.lang]);
+  const format=i=>bookrow(rows[i],fields);
+  if(lastBook?.key===key)return slice(lastBook.matches,q,18,format);
   const matches=[];
   const terms=input.split(' ').filter(Boolean);
   const labels=terms.length?namesOf(rows):null;
@@ -156,7 +163,8 @@ async function book(q){
     const rank=i=>labels[i]===input?0:labels[i].startsWith(input)?1:labels[i].includes(input)?2:3;
     matches.sort((a,b)=>rank(a)-rank(b));
   }
-  return slice(matches,q,18,i=>bookrow(rows[i],fields));
+  lastBook={key,matches};
+  return slice(matches,q,18,format);
 }
 async function search(q,request){
   const text=q.trim(),serial=text.match(/^P0*(\d+)$/i),shapeId=text.match(/^#(\d+)$/);
@@ -215,18 +223,25 @@ async function query(path,id){
     case 'book':return book(q);
     case 'search':return search(q.q,id);
     case 'random':{
-      const {rows}=await books(),limit=(await atlas()).stats.book.rich;
-      return place(rows[Math.floor(Math.random()*(Math.random()<.9?limit:rows.length))][0]);
+      const deck=await block('draw/'+Math.floor(Math.random()*128));
+      const ids=deck[Math.random()<.91?0:1];
+      return place(ids[Math.floor(Math.random()*ids.length)]);
     }
     case 'sites':{
       const s=await block('sites/'+(+q.shape%512));
       return slice((s[q.shape]||[]).filter(a=>a[5]===q.category&&fold(a[0]).includes(fold(q.q))),q,24,([name,id,lat,lon,pop,,type])=>({name,id,lat,lon,pop,type}));
     }
     case 'index':{
-      const rows=(await survey()).filter(([,zone,a,,,,named])=>(!q.zone||zone===q.zone)&&(!q.named||named===(q.named==='yes'))&&(!q.size||(a<.01?'tiny':a<1?'small':a<100?'medium':'large')===q.size));
+      const key=JSON.stringify([q.zone,q.named,q.size,q.sort]);
+      const format=([sid,,area,townKm,id,name,,country])=>({id,name:name||'Unnamed island '+sid,country,area,townKm});
+      if(lastIndex?.key===key)return slice(lastIndex.rows,q,30,format);
+      const source=await survey();
+      if(!live.has(id))return;
+      const rows=source.filter(([,zone,a,,,,named])=>(!q.zone||zone===q.zone)&&(!q.named||named===(q.named==='yes'))&&(!q.size||(a<.01?'tiny':a<1?'small':a<100?'medium':'large')===q.size));
       const compare={smallest:(a,b)=>a[2]-b[2],largest:(a,b)=>b[2]-a[2],remote:(a,b)=>b[3]-a[3],town:(a,b)=>a[3]-b[3]};
       rows.sort(compare[q.sort]||((a,b)=>a[5]&&b[5]?a[5].localeCompare(b[5]):Number(!a[5])-Number(!b[5])));
-      return slice(rows,q,30,([sid,,area,townKm,id,name,,country])=>({id,name:name||'Unnamed island '+sid,country,area,townKm}));
+      lastIndex={key,rows};
+      return slice(rows,q,30,format);
     }
     default:throw Error('Unknown atlas query');
   }

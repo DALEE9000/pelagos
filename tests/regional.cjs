@@ -1,0 +1,73 @@
+const {chromium}=require('../raw/atlas/node_modules/playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+fs.mkdirSync('tests/screens',{recursive:true});
+(async()=>{
+  const root='http://127.0.0.1:'+(process.argv[2]||8770)+'/';
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:1320,height:900}});
+    page.setDefaultTimeout(16000);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    const snap=async name=>{
+      await page.waitForTimeout(450);
+      await page.locator('#dialog').screenshot({path:'tests/screens/'+name+'.png'});
+      assert(await page.locator('#dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    };
+    const open=async(key,selector)=>{await page.goto(root+'?inspect='+key+'#read/'+key);await page.locator(selector).first().waitFor()};
+    await open('n1902979','.local-article');
+    assert.match(await page.innerText('.local-article'),/Fishing/);
+    assert.match(await page.innerText('.registers'),/berpenduduk/);
+    assert.match(await page.innerText('.maritime'),/straight-line/i);
+    await snap('sanane');
+    await page.click('.aerial-controls button:first-child');
+    await page.locator('.from-above img, .from-above div:text("Imagery unavailable")').first().waitFor();
+    console.log('Satellite imagery loaded tiles',await page.locator('.from-above img').count());
+    await snap('orbit');
+    await page.click('.aerial-controls button:first-child');
+    await page.click('#return-book');
+    for(const option of ['status','newphotos','languages','archives','census']) {
+      const loaded=page.waitForResponse(r=>r.url().includes('topic='+option));
+      await page.selectOption('#book-source',option);
+      const body=await (await loaded).json();
+      assert(body.total>0);
+      await page.locator('#guide-list [data-place="'+body.results[0].id+'"]').waitFor();
+    }
+    await page.fill('#book-search','Hithadhoo');
+    await page.locator('#guide-list [data-place="n1282257"]').click();
+    await page.locator('.local-life').waitFor();
+    assert.match(await page.innerText('.local-life'),/13,759/);
+    await snap('census');
+    await page.click('#return-book');
+    assert.equal(await page.inputValue('#book-source'),'census');
+    await page.route('**/*',r=>r.request().url().startsWith(root)&&!r.request().url().startsWith(root+'tiles/')?r.continue():r.abort());
+    await page.setViewportSize({width:390,height:844});
+    await open('n-141713887','.usage');
+    const geo=await page.request.get(root+'api/geometry?id=n-141713887');
+    assert.equal((await geo.json()).type,'Polygon');
+    await page.locator('.usage').scrollIntoViewIfNeeded();
+    await snap('landuse');
+    await page.click('.aerial-controls button:first-child');
+    await page.locator('.from-above div:text("Imagery unavailable")').waitFor();
+    await open('g284707','.pictured figure');
+    assert.match(await page.innerText('.pictured figcaption'),/offshore/);
+    await open('g128686','.local-article details');
+    await page.click('.local-article summary');
+    await page.locator('.local-article p[lang=ceb]').waitFor();
+    await snap('cebuano');
+    await page.click('#return-book');
+    await page.locator('#guide-list .row').first().waitFor();
+    await snap('mobile-sources');
+    await page.goto(root+'?languages#factbook/languages/id');
+    await page.locator('#book-count',{hasText:'702 entries'}).waitFor();
+    assert.equal(await page.inputValue('#book-source'),'lang-id');
+    await page.fill('#book-search','Sanane');
+    await page.locator('#guide-list [data-place="n1902979"]').waitFor();
+    await page.goto(root+'?gaps#factbook/gaps');
+    await page.locator('#book-count',{hasText:'37,907'}).waitFor();
+    assert.equal(await page.inputValue('#book-source'),'gaps');
+    assert.deepEqual(errors,[]);
+    console.log('Regional cards, filters, attributed language text, aerial controls, provisional shorelines and offline checks passed.');
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

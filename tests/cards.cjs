@@ -1,0 +1,56 @@
+const {chromium}=require('../raw/atlas/node_modules/playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+fs.mkdirSync('tests/screens',{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const errors=[];
+  const root='http://127.0.0.1:'+(process.argv[2]||8770)+'/';
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(8000);
+  const snap=async name=>{await page.waitForTimeout(700);await page.screenshot({path:'tests/screens/'+name+'.png'});};
+  const open=async key=>{await page.goto(root+'?test='+key+'#'+key);await page.locator('#note-title').waitFor();};
+  await open('n1873625');
+  assert.equal(await page.innerText('.registry span'),'P041475');
+  await snap('nap');
+  await page.click('#remote');
+  assert((await page.innerText('#remote-info')).includes('Kwaksan'));
+  await page.click('#remote');
+  const initial=await page.innerText('#note-body');
+  await page.click('#note-next');
+  assert.notEqual(await page.innerText('#note-body'),initial);
+  await page.click('#note-prev');
+  assert.equal(await page.innerText('#note-body'),initial);
+  await page.fill('#query','P000275');
+  await page.click('#results [data-place="n2089695"]');
+  await page.locator('h1',{hasText:'New Hanover'}).waitFor();
+  await snap('hanover');
+  await page.click('#read');
+  await page.locator('[data-sites="Settlement"]').click();
+  await page.locator('#site-list>div').first().waitFor();
+  await snap('directory');
+  await page.click('#next-site');
+  await page.locator('#site-total',{hasText:'2 / 3'}).waitFor();
+  await page.fill('#site-query','Wassanga');
+  await page.locator('#site-list a',{hasText:'Wassanga'}).waitFor();
+  await page.click('#back-to-island');
+  await page.click('[data-subject="Cassava"]');
+  await page.locator('#guide-list .row').first().waitFor();
+  assert.equal(await page.inputValue('#book-search'),'Cassava');
+  await snap('trail');
+  await page.setViewportSize({width:1280,height:720});
+  await open('n1735444');
+  await snap('pangkor');
+  await page.setViewportSize({width:390,height:844});
+  await open('n1873625');
+  await snap('nap-mobile');
+  await open('n2089695');
+  await snap('hanover-mobile');
+  await open('n2961133');
+  await snap('tory-mobile');
+  assert.deepEqual(errors,[]);
+  console.log('Verified card IDs, isolation score, field notes, serial lookup, site directory, subject trails and mobile cards.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
