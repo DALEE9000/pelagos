@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-pages>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06101d">
+  <title>Pelagos · World Ocean Atlas</title>
+  <meta name="description" content="Spin the globe, follow remote coastlines and open an island Factbook of people, livelihoods, history and wildlife.">
+  <meta property="og:title" content="Pelagos · World Ocean Atlas">
+  <meta property="og:description" content="Explore more than 234,000 named islands, from tiny skerries to coral atolls.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://projects.thealphabetagency.com/pelagos/public/preview.png">
+  <meta property="og:image:alt" content="The Pelagos globe centered over the Pacific, with Bora Bora selected.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="public/rose.svg">
+  <link rel="preload" href="public/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="public/assets/earth-small.webp" as="image">
+  <link rel="stylesheet" href="public/styles.css">
+  <link rel="stylesheet" href="public/factbook.css">
+  <script type="module" src="public/app.js"></script>
+</head>
+<body>
+  <header>
+    <button id="home" title="Return to the starting view"><img src="public/rose.svg" width="42" height="42" alt="">Pelagos</button>
+    <nav aria-label="Main">
+      <button id="explore" class="active" data-icon="globe">Explore</button>
+      <button id="guide" data-icon="book">Factbook</button>
+      <button id="saved" data-icon="bookmark">Saved</button>
+    </nav>
+    <div class="search-wrap">
+      <button id="search-open" data-icon="search" title="Search the atlas"></button>
+      <div class="search">
+        <span data-icon="search"></span>
+        <input id="query" type="search" aria-label="Search islands and coordinates" placeholder="Islands or coordinates" autocomplete="off" spellcheck="false" aria-controls="results" aria-expanded="false">
+        <kbd>/</kbd>
+        <button id="search-close" title="Close search" data-icon="close"></button>
+        <div id="results" class="popover" hidden></div>
+      </div>
+    </div>
+    <button id="progress" aria-label="View expedition log">
+      <span class="badge" data-icon="star"></span>
+      <span class="rank"><b id="rank">Explorer</b><span class="xp"><span></span></span></span>
+      <span id="xp">0 XP</span>
+    </button>
+  </header>
+  <main>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="earth" aria-hidden="true"></canvas>
+    <canvas id="map" tabindex="0" aria-label="Interactive world map. Drag or use arrow keys to rotate. Scroll or use plus and minus to zoom. Press slash to search."></canvas>
+    <div id="hint" hidden></div>
+    <section id="controls" aria-label="Map tools">
+      <button id="north" title="Return to globe" aria-label="Return to globe">
+        <svg viewBox="0 0 44 44" width="44" height="44" fill="none" aria-hidden="true">
+          <circle cx="22" cy="22" r="19.5" stroke="#7196b3" stroke-opacity=".6" stroke-width="2" stroke-dasharray="1 5.12"/>
+          <path d="M22 7 29 31 22 27 15 31Z" fill="#62eadc"/><path d="M22 7V27L29 31Z" fill="#398e9d"/>
+        </svg>
+      </button>
+      <div class="stack">
+        <button id="in" title="Zoom in (+)" data-icon="plus"></button>
+        <button id="out" title="Zoom out (−)" data-icon="minus"></button>
+      </div>
+      <button id="layers" title="Map layers" data-icon="layers" aria-expanded="false"></button>
+      <button id="locate" title="Center selected place" data-icon="target"></button>
+      <div id="options" class="popover" hidden>
+        <h3>Map layers</h3>
+        <label><span class="dot"></span>Islands<input type="checkbox" id="islands" checked></label>
+        <label><span class="diamond"></span>Ocean sights<input type="checkbox" id="sights" checked></label>
+        <label><span data-icon="type"></span>Map labels<input type="checkbox" id="labels" checked></label>
+        <label><span data-icon="globe"></span>Coordinate grid<input type="checkbox" id="grid" checked></label>
+        <label><span data-icon="outline"></span>Coastlines<input type="checkbox" id="lines" checked></label>
+        <label title="Natural Earth land boundaries. Dashes indicate disputed or indefinite lines."><span data-icon="layers"></span>National borders<input type="checkbox" id="borders"></label>
+        <label><span data-icon="image"></span>Satellite close-ups<input type="checkbox" id="imagery" checked></label>
+      </div>
+    </section>
+    <div id="legend">
+      <span><i class="dot"></i>Island</span><span><i class="diamond"></i>Ocean sight</span>
+    </div>
+    <div id="voyage">
+      <button id="random" data-icon="shuffle" title="Discover a random island (R)">Surprise me</button>
+    </div>
+    <div id="telemetry"><div id="measure"></div><span id="coords"></span></div>
+    <div id="credits">
+      <a id="esri" hidden href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Imagery © Esri and contributors</a>
+      <button data-icon="info" id="about">Map &amp; sources</button>
+    </div>
+    <aside id="dossier" aria-label="Selected place" hidden></aside>
+    <button id="restore" data-icon="pin" hidden></button>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header"><h2 id="dialog-title"></h2><button id="dismiss" data-icon="close" title="Close"></button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <noscript>This interactive atlas needs JavaScript. Enable it and reload.</noscript>
+</body>
+</html>
