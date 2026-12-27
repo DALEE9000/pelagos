@@ -102,7 +102,7 @@ function categoryNotice(p,reader=false){
       typeof source==='object'&&source?.url?link({name:source.name||'Review source',url:source.url}):escape(source);
     detail='<div class="review-copy">'+escape(reason||'This entry needs further review.')+
       (original.length?'<small>Original record · '+escape(original.join(' · '))+'</small>':'')+
-      (attribution?'<small>'+attribution+(review.source2?' · '+link({name:'Second source',url:review.source2}):'')+'</small>':'')+'</div>';
+      (attribution?'<small class="review-refs">'+attribution+(review.source2?link({name:'Second source',url:review.source2}):'')+'</small>':'')+'</div>';
   }else if(flagged)detail='<div class="review-copy">This entry needs further review. Its name or position may be unreliable.</div>';
   if(!reader&&!detail&&!hidden&&(!p.scope||p.scope==='ocean'||sight(p)))return '';
   return '<div class="category-note'+(flagged?' flagged':'')+'" role="note">'+label+hidden+detail+'</div>';

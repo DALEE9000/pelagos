@@ -276,6 +276,8 @@ dialog.reader {width:min(748px,94vw)}
 .review-copy small {display:block;font-size:12px;margin-top:3px;color:#bcd0df}
 .review-copy a {font-size:12px;display:inline-flex;gap:5px;align-items:center}
 .review-copy a .icon {width:13px;height:13px}
+.review-copy .review-refs {display:flex;align-items:center;gap:0 15px;flex-wrap:wrap;margin-top:4px}
+#dialog-body .review-refs a,.review-copy .review-refs a {font-size:12px;line-height:1.5;gap:5px;padding:4px 0;white-space:nowrap}
 #reader-category:not(:empty) {max-width:650px;margin:-17px auto 20px;padding:0 28px}
 @media(max-width:760px) {
   #options {width:min(310px,calc(100vw - 71px));padding:14px}
