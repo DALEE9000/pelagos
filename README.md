@@ -4,7 +4,7 @@
 
 Explore islands from orbit to the waterline. Spin the globe to look for a reef, open the Factbook to read local accounts, or trace a name back to a historical chart. In **Layers**, turn on **National borders** for land boundaries. Dashed lines show disputed or indefinite boundaries. Your browser remembers this setting.
 
-**Ocean** is the default. Open **Layers** or the Factbook's category selector to add lakes and rivers, ice, historical entries, unclassified features and quarantined records. Use **Only** to focus on one category. The current release has 400,411 ocean records, including 151,870 named entries. [Read the location review](data/location-review.md) · [Download all 6,925 decisions](https://projects.thealphabetagency.com/pelagos/data/location-review.csv)
+**Ocean** opens by default with 400,487 records, including 151,946 named entries. Choose **Layers → Location confidence** to explore the follow-up review. **Only** beside a confidence level opens that collection across all geographic settings. **Reset** restores ocean exploration. [Review methods](data/location-review.md) · [All 1,735 follow-up decisions](https://projects.thealphabetagency.com/pelagos/data/confidence-review.csv) · [Full location ledger](https://projects.thealphabetagency.com/pelagos/data/location-review.csv)
 
 ## Public site
 

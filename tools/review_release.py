@@ -2,6 +2,7 @@
 import json,gzip,csv,sys,math,sqlite3,re
 from collections import Counter,defaultdict
 from pathlib import Path
+from confidence import review,ledger,BUCKETS
 from pages_export import ROOT,save,encode
 R=ROOT/'raw/qa'
 SITE=ROOT/'catalog'
@@ -45,6 +46,7 @@ def run():
     rows=json.load(gzip.open(R/'pins.json.gz'));pins={r[0]:r for r in rows}
     settings=load('settings')
     decisions,flagged=merge(pins,settings)
+    review(decisions,pins,settings)
     redirects={k:v['target'] for k,v in decisions.items() if v['action']=='redirect'}
     for k,t in redirects.items():
         assert t in pins and t not in redirects and decisions.get(t,{}).get('action')!='quarantine',(k,t,decisions.get(t))
@@ -101,15 +103,43 @@ def run():
         if (lat,lon)!=tuple(target[2:4]):reviews[t].update(originalLat=target[2],originalLon=target[3])
         settings[t]=d.get('category') or (settings[k] if settings[t]=='other' and settings[k] in ('ocean','freshwater','ice') else settings[t])
         extra[t]=k
+    ratings={}
+    kinds={}
+    for k,d in decisions.items():
+        if 'confidence' not in d:continue
+        t=redirects.get(k,k)
+        assert t not in ratings or ratings[t]==d['confidence'],(k,t)
+        ratings[t]=d['confidence']
+        if t!=k:
+            assert decisions.get(t,{}).get('confidence','verified')=='verified'
+            reviews.setdefault(t,dict(action='retain',reason=d['reason'],source=d['source']))
+            if d.get('source2'):reviews[t].setdefault('source2',d['source2'])
+            settings[t]=d['category']
+        if d.get('kind'):kinds[t]=d['kind']
     # Preserve user-facing source IDs for every decision, including retired keys.
-    with (ROOT/'data/location-review.csv').open('w',newline='',encoding='utf-8-sig') as f:
-        w=csv.writer(f)
-        w.writerow(['key','original_name','territory','action','destination','scope','original_lat','original_lon','active_lat','active_lon','active_name','evidence','source','pelagos_url'])
-        for k,d in decisions.items():
-            t=redirects.get(k,k);o=pins[k];r=pins[t]
-            lat,lon,label=fix.get(t,r[2:4]+[r[1]])[:3]
-            line=[k,o[1],o[4],d['action'],t,settings[t],o[2],o[3],lat,lon,label,d['reason'],d.get('source',''),'https://projects.thealphabetagency.com/pelagos/#read/'+t]
-            w.writerow(["'"+x if isinstance(x,str) and x.lstrip().startswith(('=','@','+','-')) else x for x in line])
+    library=read('library')
+    rich_ids={row[0] for row in library['rows'] if row[7]&1}
+    # Preserve narrative material only on independently matched entities.
+    # Never forward Gullholmen's story to the differently named Revlingen.
+    stories={t:k for k,t in redirects.items() if k in rich_ids and k!='g233592' and decisions[k].get('confidence')=='verified'}
+    by_id={row[0]:row for row in library['rows'] if row[0] in stories or row[0] in stories.values()}
+    credit_mask=sum(1<<j for j,topic in enumerate(library['fields']) if topic in ('rich','accounts','deep','history','nature','people','economy','photos','voyage','languages'))
+    patches={}
+    for target,source in stories.items():
+        a,b=by_id[target],by_id[source]
+        a[7]|=b[7]&credit_mask
+        a[7]&=~(1<<library['fields'].index('gaps'))
+        for idx in (5,6,8,9):
+            if not a[idx]:a[idx]=b[idx]
+        patches[target]=a[5:10]
+    fields=['key','original_name','territory','action','destination','scope','original_lat','original_lon','active_lat','active_lon','active_name','evidence','source','pelagos_url','confidence','substantial','second_source','prior_evidence','prior_source']
+    report=[]
+    for k,d in decisions.items():
+        t=redirects.get(k,k);o=pins[k];r=pins[t]
+        lat,lon,label=fix.get(t,r[2:4]+[r[1]])[:3]
+        line=[k,o[1],o[4],d['action'],t,settings[t],o[2],o[3],lat,lon,label,d['reason'],d.get('source',''),'https://projects.thealphabetagency.com/pelagos/#read/'+t,d.get('confidence',''),k in rich_ids,d.get('source2',''),d.get('priorReason',''),d.get('priorSource','')]
+        report.append(dict(zip(fields,line,strict=True)))
+    ledger(report,fields)
     counts=Counter(d['action'] for d in decisions.values())
     print('Actions',counts,'redirects',len(redirects),'merges',len(merged),'updates',len(fix),'transfers',len(transfers),flush=True)
     # One byte per spatial serial, compressed. Inactive aliases and repeated
@@ -119,23 +149,25 @@ def run():
         if p['kind']=='ocean':sights.add(p['id'])
         else:settings.setdefault(p['id'],'ocean')
     def group(key):return GROUPS.index(settings.get(key,'ocean'))
+    def bucket(k):
+        return group(k)+{'verified':6,'probable':11}.get(ratings.get(k),0)
     code=[];seen=set()
     for r in rows:
         k=r[0]
-        code.append('9' if k in redirects or k in seen else str(group(k)))
+        code.append('x' if k in redirects or k in seen else format(bucket(k),'x'))
         seen.add(k)
     members={k:group(k)+(8 if k in reviews else 0) for k in settings if k not in redirects and (group(k) or k in reviews)}
     write('members',members);write('decisions',reviews)
     write('merged',merged)
     countsByScope=Counter(v for k,v in settings.items() if k not in redirects)
-    zones=defaultdict(lambda:[0]*len(GROUPS))
+    sizes=Counter(BUCKETS[bucket(k)] for k in settings if k not in redirects)
+    zones=defaultdict(lambda:[0]*len(BUCKETS))
     for sid,zone,a,d,k,label,n,c in read('survey'):
-        zones[zone][group(redirects.get(k,k))]+=1
-    library=read('library')
+        zones[zone][bucket(redirects.get(k,k))]+=1
     fields=library['fields']
-    summary={key:dict.fromkeys(fields,0) for key in GROUPS}
-    first={key:defaultdict(list) for key in GROUPS}
-    draws=[[ [[],[]] for k in GROUPS] for _ in range(64)]
+    summary={key:dict.fromkeys(fields,0) for key in BUCKETS}
+    first={key:defaultdict(list) for key in BUCKETS}
+    draws=[[ [[],[]] for k in BUCKETS] for _ in range(64)]
     nums=Counter();renamed=[]
     for rank,record in enumerate(library['rows']):
         k=record[0]
@@ -147,7 +179,7 @@ def run():
             if k=='g340823':
                 record[5]=record[6]=record[8]=record[9]=''
                 record[7]=(1<<fields.index('all'))|(1<<fields.index('gaps'))
-        i=group(k);cat=GROUPS[i]
+        i=bucket(k);cat=BUCKETS[i]
         mask=record[7]
         if k not in sights:
             rich=0 if mask&1 else 1
@@ -157,11 +189,14 @@ def run():
             if mask&(1<<j):
                 summary[cat][f]+=1
                 if len(first[cat][f])<18:first[cat][f].append([rank,record])
+    # Small cohorts must remain selectable with any random draw.
+    # Keep their keys separate so the larger decks stay disjoint.
+    rare={str(i):[key for deck in draws for part in deck[i] for key in part] for i in range(len(BUCKETS)) if nums[i,0]+nums[i,1]<128}
     for i,deck in enumerate(draws):write('decks/'+str(i),deck)
     write('shelf',dict(fields=fields,first=first))
     home=read('home')
     warm=[home['id']]+[x['id'] for x in home.get('nearby',[])]+[home['card']['opposite']['id']]
-    write('layers',dict(groups=GROUPS,renamed=renamed,serial=''.join(code),scopes=countsByScope,stats=summary,zones=zones,redirects=redirects,fix=fix,transfer=transfers,merged=extra,warm={k:members.get(k,0) for k in warm},actions=counts))
+    write('layers',dict(groups=GROUPS,stories=stories,patches=patches,buckets=BUCKETS,rare=rare,ratings=ratings,kinds=kinds,sizes=sizes,renamed=renamed,serial=''.join(code),scopes=countsByScope,stats=summary,zones=zones,redirects=redirects,fix=fix,transfer=transfers,merged=extra,warm={k:members.get(k,0) for k in warm},actions=counts))
     print('Scopes',countsByScope,'book',{k:v['all'] for k,v in summary.items()},'total',sum(countsByScope.values()),flush=True)
     (R/'release-stats.json').write_text(json.dumps(dict(scopes=countsByScope,actions=counts,stats=summary)))
 if __name__=='__main__':run()

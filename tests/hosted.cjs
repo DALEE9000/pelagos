@@ -43,7 +43,7 @@ const root=process.argv[2]||'http://127.0.0.1:8775/pelagos/';
     console.log('Border preference and name lookup passed');
     async function hash(k){await page.evaluate(h=>{location.hash=h},k)}
     await hash('factbook/fieldwork');
-    await page.locator('#book-count',{hasText:'48,198'}).waitFor();
+    await page.locator('#book-count',{hasText:'48,171'}).waitFor();
     await page.click('#book-next');
     await page.waitForFunction(()=>document.querySelector('#book-page')?.value==='2');
     await page.selectOption('#book-source','charts');
@@ -58,7 +58,7 @@ const root=process.argv[2]||'http://127.0.0.1:8775/pelagos/';
       console.log(key,match);
     }
     await hash('factbook/rich');
-    await page.locator('#book-count',{hasText:'26,986'}).waitFor();
+    await page.locator('#book-count',{hasText:'26,970'}).waitFor();
     await page.fill('#book-search','beekeeping');
     await page.waitForFunction(()=>/^[1-9]\d* entr/.test(document.querySelector('#book-count')?.textContent));
     console.log('beekeeping',await page.textContent('#book-count'));

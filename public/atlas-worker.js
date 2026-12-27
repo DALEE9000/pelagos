@@ -10,7 +10,7 @@ async function block(path) {
   }
   if(pending.has(path))return pending.get(path);
   const task=(async()=>{
-    const res=await fetch(new URL(path+'.bin',base));
+    const res=await fetch(new URL(path+'.bin'+(/^(layers|shelf|members|decisions|merged|decks\/)/.test(path)?'?v=confidence1':''),base));
     if(!res.ok)throw Error(path+' '+res.status);
     const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
     const size=Number(res.headers.get('content-length'))||140000;
@@ -34,6 +34,7 @@ async function books(){
   const [data,book]=await Promise.all([layers(),rawBooks()]);
   if(!patched){
     for(const row of book.rows){
+      if(data.patches[row[0]])row.splice(5,5,...data.patches[row[0]]);
       if(data.fix[row[0]]?.[2])row[1]=data.fix[row[0]][2];
       if(row[0]==='g340823'){row[7]=2**book.fields.indexOf('all')+2**book.fields.indexOf('gaps');row[8]='';}
     }
@@ -58,10 +59,16 @@ const layers=once('layers'),members=once('members'),details=once('decisions'),me
 const has=(dict,id)=>Object.prototype.hasOwnProperty.call(dict,id);
 const canonical=(q,k)=>has(q.redirects,k)?q.redirects[k]:k;
 const scopeIndex=(dir,key)=>(has(dir,key)?dir[key]:0)&7;
-const enabled=(env,k)=>!has(env.data.redirects,k)&&env.allowed[scopeIndex(env.dir,k)];
+const confidence=(data,k)=>has(data.ratings,k)?data.ratings[k]:undefined;
+const cohort=(data,dir,k)=>scopeIndex(dir,k)+(confidence(data,k)==='verified'?6:confidence(data,k)==='probable'?11:0);
+const categoryIndex=i=>i<6?i:(i-6)%5;
+const level=i=>i===5?'unresolved':i<6?'atlas':i<11?'verified':'probable';
+const enabled=(env,k)=>!has(env.data.redirects,k)&&env.allowed[cohort(env.data,env.dir,k)];
 const visibleStory=(p,ctx)=>p.kind==='ocean'||ctx.allowed[0];
 const adjust=(obj,data)=>{
   const fix=data.fix[obj.id];
+  obj.confidence=confidence(data,obj.id);
+  if(has(data.kinds,obj.id))obj.kind=data.kinds[obj.id];
   if(Array.isArray(fix)){
     [obj.lat,obj.lon,obj.name,obj.shapeId,obj.area]=fix;
   }
@@ -99,6 +106,20 @@ async function place(requested,env){
   if(has(data.redirects,raw.id)&&raw.id!==key)return place(raw.id,env);
   const p=adjust({...raw},data);
   if(requested!==key)p.redirectFrom=requested;
+  const old=data.stories[p.id];
+  if(old){
+    const story=await loadRaw(old,env),b=story.book||{};
+    p.book={...p.book};
+    for(const field of ['article','voyage','dispatch','tags'])if(b[field]&&!p.book[field])p.book[field]=b[field];
+    if(b.local){
+      p.book.local={...p.book.local};
+      for(const f of ['article','life','links','media'])if(b.local[f]&&!p.book.local[f])p.book.local[f]=b.local[f];
+    }
+    if(!p.image&&story.image)for(const f of ['image','thumb','caption','artist','file','credit','creditUrl','license','licenseUrl','source','shared','evidence','evidenceUrl'])p[f]=story[f];
+    const refs=[b.article,b.voyage,b.local?.article].filter(a=>a?.url&&a.title);
+    p.sources=[...(p.sources||[]),...refs.map(a=>({name:a.title,url:a.url}))];
+    p.aliases=[...new Set([...(p.aliases||[]),story.name])].filter(n=>n&&n!==p.name);
+  }
   key=p.id;
   const dir=env.dir||(key==='bora-bora'?data.warm:await members());
   p.scope=data.groups[scopeIndex(dir,key)];
@@ -120,7 +141,14 @@ async function place(requested,env){
     p.card={number:raw.card?.number,category:'Ice rise',notes:[]};
     if(desktop)p.sources.push({name:'Download shoreline · GeoJSON',url:'/api/geometry?id=g340823'});
   }
-  const visible=k=>!has(data.redirects,k)&&env.allowed[scopeIndex(dir,k)];
+  const visible=k=>!has(data.redirects,k)&&env.allowed[cohort(data,dir,k)];
+  if(p.kind==='feature'){
+    p.tag='Geographic feature';
+    if(/^(Island|Atoll|Archipelago|Islet)/.test(p.summary))p.summary=p.review?.reason||p.summary;
+  }else if(data.kinds[key]==='archipelago'&&p.tag==='Island'){
+    p.tag='Island group';
+    p.summary=p.summary?.replace(/^Island in /,'Island group in ');
+  }
   const moved=p.review?.originalLat!==undefined;
   const shifted=moved&&Math.hypot(p.lat-p.review.originalLat,(p.lon-p.review.originalLon)*Math.cos(p.lat*Math.PI/180))>.01;
   p.nearby=(shifted?[]:p.nearby||[]).filter(r=>visible(r.id)&&r.id!==key).map(r=>{
@@ -173,7 +201,7 @@ async function view(q,request,env){
     }));
     for(const pack of packs)for(const orig of pack){
       const serial=orig[7];
-      if(!allowed[data.serial[serial-1]]||orig[8]>Math.max(3,z)&&z<10)continue;
+      if(!allowed[parseInt(data.serial[serial-1],16)]||orig[8]>Math.max(3,z)&&z<10)continue;
       const fix=data.fix[orig[0]];
       const row=fix?[orig[0],fix[2],fix[0],fix[1],orig[4],orig[5],fix[3],serial,orig[8],fix[4]]:orig;
       if(inBox(row[2],row[3],w,e,s,n))found.push(row);
@@ -186,7 +214,10 @@ async function view(q,request,env){
     if(z<10&&cells.has(key))continue;
     cells.add(key);
     if(seen.has(point[0]))continue;seen.add(point[0]);
-    const p=toMarker(point);p.scope=data.groups[data.serial[point[7]-1]];
+    const p=toMarker(point);
+    p.scope=data.groups[categoryIndex(parseInt(data.serial[point[7]-1],16))];
+    p.confidence=confidence(data,p.id);
+    if(has(data.kinds,p.id))p.kind=data.kinds[p.id];
     markers.push(p);
     if(z>=9&&p.shapeId!=null&&q.lines!=='0'){
       const tile=data.fix[p.id]?.[5]||Math.floor((p.lon+180)/3)+'-'+Math.floor((p.lat+90)/3);
@@ -232,6 +263,8 @@ let lastBook,lastIndex;
 function scopedRecord(row,fields,env){
   const k=row[0];
   const out=bookrow(row,fields);
+  out.confidence=confidence(env.data,k);
+  if(has(env.data.kinds,k))out.kind=env.data.kinds[k];
   out.scope=env.data.groups[scopeIndex(env.dir,k)];
   if(env.data.fix[k]?.[2])out.name=env.data.fix[k][2];
   if(k==='g340823'){out.tags=[];out.image='';out.headline='';out.topics=[];}
@@ -239,7 +272,7 @@ function scopedRecord(row,fields,env){
 }
 function totals(env){
   const result={};
-  for(const [i,k] of env.data.groups.entries()){
+  for(const [i,k] of env.data.buckets.entries()){
     for(const [topic,n] of Object.entries(env.data.stats[k]))result[topic]=(result[topic]||0)+(env.allowed[i]?n:0);
   }
   return result;
@@ -249,7 +282,7 @@ async function book(q,env){
   if(!input&&!q.lang&&(!q.page||q.page==='1')){
     const {fields,first}=await front();
     const total=totals(env)[topic]||0;
-    const list=env.data.groups.flatMap((k,i)=>env.allowed[i]&&has(first[k],topic)?first[k][topic]:[]);
+    const list=env.data.buckets.flatMap((k,i)=>env.allowed[i]&&has(first[k],topic)?first[k][topic]:[]);
     list.sort((a,b)=>a[0]-b[0]);
     return {total,pages:Math.ceil(total/18),page:1,results:list.slice(0,18).map(([,row])=>scopedRecord(row,fields,env))};
   }
@@ -312,12 +345,14 @@ async function search(q,request,env){
     const titles=await block('titles/'+shard(prefix));
     if(!live.has(request))return [];
     const fast=[],seen=new Set();
-    for(const [id,original,country,region,kind] of titles.concat(env.data.renamed||[])){
+    for(const [source,original,country,region,kind] of titles.concat(env.data.renamed||[])){
+      const id=canonical(env.data,source);
+      const alias=source!==id;
+      if(alias&&env.data.stories[id]!==source)continue;
       if(seen.has(id)||!enabled(env,id))continue;
-      seen.add(id);
-      const name=env.data.fix[id]?.[2]||original;
+      const name=alias?original:env.data.fix[id]?.[2]||original;
       const label=fold(name);
-      if(parts.every(t=>label.includes(t)))fast.push({id,name,country,region,kind,scope:env.data.groups[scopeIndex(env.dir,id)],rank:score(label)});
+      if(parts.every(t=>label.includes(t))){seen.add(id);fast.push({id,name,country,region,kind:env.data.kinds[id]||kind,confidence:confidence(env.data,id),scope:env.data.groups[scopeIndex(env.dir,id)],rank:score(label)});}
     }
     if(fast.length)return fast.sort((a,b)=>a.rank-b.rank).slice(0,22);
   }
@@ -334,16 +369,23 @@ async function search(q,request,env){
   }
   return hits.sort((a,b)=>score(labels[a])-score(labels[b])||a-b).slice(0,22).map(i=>scopedRecord(rows[i],fields,env));
 }
-async function query(path,id,scopes){
+async function query(path,id,scopes,ratings){
   const [name,params]=path.split('?'),q=Object.fromEntries(new URLSearchParams(params));
-  const data=await layers(),allowed=data.groups.map(k=>scopes.includes(k));
-  const env={allowed,data,signature:scopes.join(',')};
+  const data=await layers();
+  const allowed=data.buckets.map((_,i)=>scopes.includes(data.groups[categoryIndex(i)])&&(i===5||ratings.includes(level(i))));
+  const env={allowed,data,signature:scopes.join(',')+'|'+ratings.join(',')};
   if(!['view','atlas','zones','place'].includes(name))env.dir=await members();
   switch(name){
     case 'atlas':{
       const a=await atlas();
       return {...a,features:a.features.filter(x=>visibleStory(x,env)).map(x=>media({...x,scope:'ocean'})),
-        stats:{...a.stats,book:totals(env),scopes:data.scopes}};
+        stats:{...a.stats,book:totals(env),scopes:data.scopes,
+          ratings:data.buckets.reduce((counts,k,i)=>{counts[level(i)]=(counts[level(i)]||0)+(data.sizes[k]||0);return counts},{}),
+          available:data.buckets.reduce((counts,k,i)=>{
+            const cat=data.groups[categoryIndex(i)];
+            counts[cat]=(counts[cat]||0)+(i===5||ratings.includes(level(i))?data.sizes[k]||0:0);
+            return counts;
+          },{})}};
     }
     case 'zones':return (await block('zones')).map(z=>({...z,count:(data.zones[z.code]||[]).reduce((n,v,i)=>n+(allowed[i]?v:0),0)})).filter(z=>z.count);
     case 'place':return place(q.id,env);
@@ -354,6 +396,7 @@ async function query(path,id,scopes){
       const deck=await block('decks/'+Math.floor(Math.random()*64));
       let ids=deck.flatMap(([rich],i)=>allowed[i]?rich:[]);
       if(!ids.length||Math.random()>.91)ids=deck.flatMap(([rich,rest],i)=>allowed[i]?rich.concat(rest):[]);
+      if(!ids.length)ids=Object.entries(data.rare).flatMap(([i,keys])=>allowed[i]?keys:[]);
       if(!ids.length)throw Error('No matching islands');
       return place(ids[Math.floor(Math.random()*ids.length)],env);
     }
@@ -365,7 +408,7 @@ async function query(path,id,scopes){
       const key=JSON.stringify([q.zone,q.named,q.size,q.sort,env.signature]);
       const format=([sid,,area,townKm,raw,name,,country])=>{
         const id=canonical(data,raw);
-        return {id,name:data.fix[id]?.[2]||name||'Unnamed island '+sid,country,area,townKm,scope:data.groups[scopeIndex(env.dir,id)]};
+        return {id,confidence:confidence(data,id),name:data.fix[id]?.[2]||name||'Unnamed island '+sid,country,area,townKm,scope:data.groups[scopeIndex(env.dir,id)]};
       };
       if(lastIndex?.key===key)return slice(lastIndex.rows,q,30,format);
       const source=await survey();
@@ -379,11 +422,11 @@ async function query(path,id,scopes){
     default:throw Error('Unknown atlas query');
   }
 }
-self.onmessage=async({data:{id,path,cancel,scopes=['ocean']}})=>{
+self.onmessage=async({data:{id,path,cancel,scopes=['ocean'],ratings=['atlas','verified']}})=>{
   if(cancel){live.delete(cancel);return;}
   live.add(id);
   try{
-    const result=await query(path,id,scopes);
+    const result=await query(path,id,scopes,ratings);
     if(live.has(id))self.postMessage({id,result});
   }catch(e){if(live.has(id))self.postMessage({id,error:String(e.message)});}
   finally{live.delete(id);}

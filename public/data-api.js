@@ -3,11 +3,23 @@
 export const hosted=document.documentElement.hasAttribute('data-pages');
 const categories=['ocean','freshwater','ice','historical','other','quarantine'];
 let active=['ocean'];
+const levels=['atlas','verified','probable'];
+let ratings=['atlas','verified'];
+export function getRatings(){return ratings.slice();}
+export function setRatings(values){
+  ratings=levels.filter(k=>Array.isArray(values)&&values.includes(k));
+  try{localStorage.setItem('pelagos.ratings',JSON.stringify(ratings));}catch{}
+  return getRatings();
+}
 function clean(values){
   const keep=categories.filter(k=>Array.isArray(values)&&values.includes(k));
   return keep.length?keep:['ocean'];
 }
 try{active=clean(JSON.parse(localStorage.getItem('pelagos.scopes')));}catch{}
+try{
+  const v=JSON.parse(localStorage.getItem('pelagos.ratings'));
+  if(Array.isArray(v)&&v.some(k=>levels.includes(k)))ratings=levels.filter(k=>v.includes(k));
+}catch{}
 export function getScopes(){return active.slice();}
 export function setScopes(values){
   active=clean(values);
@@ -38,7 +50,7 @@ function request(path,signal){
     if(signal?.aborted)return abort();
     signal?.addEventListener('abort',abort,{once:true});
     inflight.set(id,{resolve,reject,done:()=>{inflight.delete(id);signal?.removeEventListener('abort',abort);}});
-    worker.postMessage({id,path,scopes:active});
+    worker.postMessage({id,path,scopes:active,ratings});
   });
 }
 export async function get(path,signal) {

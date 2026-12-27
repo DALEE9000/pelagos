@@ -29,10 +29,26 @@ def verify():
     assert set(redirects).isdisjoint(redirects.values())
     assert set(config['merged']) == set(block('merged'))
     assert set(decisions) == {k for k, v in members.items() if v >= 8}
-    assert config['serial'].count('9') == len(redirects) + 4
+    with (ROOT/'data/confidence-review.csv').open(encoding='utf-8-sig',newline='') as f:
+        followup=list(csv.DictReader(f))
+    assert len(followup)==1735 and len({r['key'] for r in followup})==1735
+    assert all(r['substantial']=='True' for r in followup[:343])
+    assert all(r['substantial']=='False' for r in followup[343:])
+    assert {r['key'] for r in followup}=={r['key'] for r in review if r['confidence']}
+    assert Counter(r['confidence'] for r in followup)==Counter(config['ratings'].values())
+    for row in followup:
+        assert row['prior_source'] and row['prior_evidence']
+        assert row['confidence']==config['ratings'][row['destination']]
+        assert (row['confidence']=='unresolved')==(row['scope']=='quarantine')
+        if row['action']=='redirect':assert row['confidence']=='verified'
+    assert config['serial'].count('x') == len(redirects) + 4
     assert len(config['serial']) == 525430
-    assert Counter({s:config['serial'].count(str(i)) + (3 if s == 'ocean' else 0)
-                    for i, s in enumerate(scopes)}) == config['scopes']
+    totals=Counter()
+    for i,label in enumerate(config['buckets']):
+        count=config['serial'].count(format(i,'x'))+(3 if i==0 else 0)
+        assert count==config['sizes'].get(label,0)
+        totals[label.split('-')[0]]+=count
+    assert totals==config['scopes']
     for row in review:
         key, action, target = (row[k] for k in ('key', 'action', 'destination'))
         assert row['evidence'] and row['source'].startswith('https://'), key
@@ -53,11 +69,12 @@ def verify():
     all_ids = set()
     for i in range(64):
         for cat, lists in enumerate(block('decks/' + str(i))):
-            assert any(lists)
+            assert any(lists) or str(cat) in config['rare']
             for ids in lists:
                 for key in ids:
                     assert key not in redirects and key not in all_ids
-                    assert (members.get(key, 0) & 7) == cat
+                    bucket=(members.get(key,0)&7)+{'verified':6,'probable':11}.get(config['ratings'].get(key),0)
+                    assert bucket==cat
                     all_ids.add(key)
     assert len(all_ids) == sum(x['all'] for x in config['stats'].values())
     print(len(review), 'decisions,', len(all_ids), 'named entries,', len(config['serial']), 'spatial slots verified')

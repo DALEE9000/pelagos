@@ -39,7 +39,7 @@ const link=(s)=>/^(https?:\/\/|\/api\/geometry\?)/i.test(s.url)?'<a href="'+esca
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const area=n=>n<.000001?'<1 m²':n<.01?fmt(n*1e6)+' m²':fmt(n)+' km²';
 const where=p=>[...new Set([p.country,p.region].filter(Boolean))].map(escape);
-const kind=p=>p.kind==='ocean'?'Ocean sight':p.kind==='archipelago'?'Archipelago':p.scope==='ice'&&p.tag==='Ice rise'?'Ice rise':'Island';
+const kind=p=>p.kind==='feature'?'Geographic feature':p.kind==='ocean'?'Ocean sight':p.kind==='archipelago'?'Archipelago':p.scope==='ice'&&p.tag==='Ice rise'?'Ice rise':'Island';
 const compact=matchMedia('(max-width:760px)');
 const hash=()=>{try{return decodeURIComponent(location.hash.slice(1));}catch{return '';}};
 
@@ -51,10 +51,10 @@ function save(key,items) {
   catch {notify('Storage unavailable. Changes last for this session.');}
 }
 function snapshot(p) {
-  const {id,name,kind,region,country,lat,lon,image,scope}=p;
-  return {id,name,kind,region,country,lat,lon,image,scope};
+  const {id,name,kind,region,country,lat,lon,image,scope,confidence}=p;
+  return {id,name,kind,region,country,lat,lon,image,scope,confidence};
 }
-import {get,hosted,getScopes,setScopes} from './data-api.js';
+import {get,hosted,getScopes,setScopes,getRatings,setRatings} from './data-api.js';
 let notice;
 function notify(text) {
   $('toast').textContent=text;
@@ -72,21 +72,28 @@ let atlas={features:[],stats:{},sources:[]},selected,detail=false,seq=0;
 const journal=stored('journal'), saved=stored('saved');
 const categories={
   ocean:'Ocean',freshwater:'Lakes & rivers',ice:'Ice',
-  historical:'Historical',other:'Unclassified',quarantine:'Quarantine'
+  historical:'Historical',other:'Other features',quarantine:'Quarantine'
 };
 const categoryKeys=Object.keys(categories);
+const geographic=categoryKeys.slice(0,-1);
+const levels={atlas:'Unrated',verified:'Verified',probable:'Probable',unresolved:'Unresolved'};
+const regular=['atlas','verified'];
+const quarantineOnly=()=>getScopes().length===1&&getScopes()[0]==='quarantine';
+const standard=()=>getRatings().join()===regular.join();
 const sight=p=>p.kind==='ocean'&&p.scope!=='quarantine';
 const category=p=>sight(p)?'Ocean sight':categories[p.scope]||kind(p);
-const outside=p=>p.scope&&!sight(p)&&!getScopes().includes(p.scope);
-const rowCategory=p=>p.scope&&(!sight(p)&&p.scope!=='ocean'||outside(p))?
-  '<span class="row-category '+(p.scope==='quarantine'?'flagged':'')+'">'+escape(category(p))+'</span>':'';
+const outside=p=>p.scope&&!sight(p)&&(!getScopes().includes(p.scope)||p.scope!=='quarantine'&&!getRatings().includes(p.confidence||'atlas'));
+const rowCategory=p=>{
+  const display=p.confidence?levels[p.confidence]:p.scope&&!sight(p)&&(p.scope!=='ocean'||outside(p))?category(p):'';
+  return display?'<span class="row-category '+escape(p.confidence)+'">'+escape(display)+'</span>':'';
+};
 
 function categoryNotice(p,reader=false){
   if(!p.scope&&!p.review)return '';
   const flagged=p.scope==='quarantine',review=p.review;
   const label='<span class="scope-tag">'+escape(category(p))+'</span>'+
-    (review&&!flagged?'<span class="review-status">Reviewed record</span>':'');
-  const hidden=outside(p)?'<div class="scope-hidden">Outside your filters <button type="button" data-include="'+escape(p.scope)+'">Include category</button></div>':'';
+    (p.confidence?'<span class="review-status rating '+escape(p.confidence)+'">'+levels[p.confidence]+'</span>':review?'<span class="review-status">Reviewed record</span>':'');
+  const hidden=outside(p)?'<div class="scope-hidden">Outside your filters <button type="button" data-include="'+escape(p.scope)+'" data-level="'+escape(p.confidence||'atlas')+'">Show in results</button></div>':'';
   let detail='';
   if(review){
     const {reason,source,originalName,originalLat,originalLon}=review;
@@ -95,7 +102,7 @@ function categoryNotice(p,reader=false){
       typeof source==='object'&&source?.url?link({name:source.name||'Review source',url:source.url}):escape(source);
     detail='<div class="review-copy">'+escape(reason||'This entry needs further review.')+
       (original.length?'<small>Original record · '+escape(original.join(' · '))+'</small>':'')+
-      (attribution?'<small>'+attribution+'</small>':'')+'</div>';
+      (attribution?'<small>'+attribution+(review.source2?' · '+link({name:'Second source',url:review.source2}):'')+'</small>':'')+'</div>';
   }else if(flagged)detail='<div class="review-copy">This entry needs further review. Its name or position may be unreliable.</div>';
   if(!reader&&!detail&&!hidden&&(!p.scope||p.scope==='ocean'||sight(p)))return '';
   return '<div class="category-note'+(flagged?' flagged':'')+'" role="note">'+label+hidden+detail+'</div>';
@@ -103,29 +110,41 @@ function categoryNotice(p,reader=false){
 
 function scopeControls(){
   return '<div class="scope-title"><strong>Island categories</strong><button type="button" data-scope-action="all">Select all</button></div>'+
-    '<div class="scope-set" role="group" aria-label="Island categories">'+categoryKeys.map(k=>
+    '<div class="scope-set" role="group" aria-label="Island categories">'+geographic.map(k=>
       '<div class="scope-line'+(k==='quarantine'?' flagged':'')+'"><label>'+
         '<input type="checkbox" data-scope="'+k+'" aria-label="'+categories[k]+'">'+categories[k]+
         '<small data-scope-count="'+k+'"></small></label>'+
         '<button type="button" data-only="'+k+'" aria-label="Show only '+categories[k]+'">Only</button></div>').join('')+
-    '</div><div class="scope-hint" role="status"></div>';
+    '</div><div class="scope-title confidence-title"><strong>Location confidence</strong><button type="button" data-scope-action="default">Reset</button></div>'+
+    '<div class="scope-set confidence-set" role="group" aria-label="Location confidence">'+
+    Object.entries(levels).map(([k,title])=>{
+      const unresolved=k==='unresolved';
+      return '<div class="scope-line '+k+'"><label><input type="checkbox" '+(unresolved?'data-scope="quarantine"':'data-rating="'+k+'"')+' aria-label="'+title+'"><span>'+title+'</span>'+
+        '<small data-rating-count="'+k+'"></small></label><button type="button" '+(unresolved?'data-only="quarantine"':'data-rating-only="'+k+'"')+' aria-label="Show only '+title+'">Only</button></div>';
+    }).join('')+'</div><div class="scope-hint" role="status"></div>';
 }
 $('map-categories').innerHTML=$('book-categories').innerHTML=scopeControls();
 function syncScopes(message=''){
   const scopes=getScopes();
-  const counts=atlas.stats.scopes||{};
+  const counts=atlas.stats.available||{};
+  const ratings=getRatings();
+  for(const el of document.querySelectorAll('[data-rating]'))el.checked=!quarantineOnly()&&ratings.includes(el.dataset.rating);
+  for(const el of document.querySelectorAll('[data-rating-count]')){
+    const n=atlas.stats.ratings?.[el.dataset.ratingCount];
+    el.textContent=n==null?'':fmt(n);
+  }
   for(const input of document.querySelectorAll('[data-scope]'))input.checked=scopes.includes(input.dataset.scope);
   for(const count of document.querySelectorAll('[data-scope-count]')){
     const n=counts[count.dataset.scopeCount];
     count.textContent=n==null?'':fmt(n);
   }
-  const label=scopes.length===1?categories[scopes[0]]:scopes.length===categoryKeys.length?'All categories':scopes.length+' categories';
+  const label=quarantineOnly()?'Unresolved':ratings.length===1&&!scopes.includes('quarantine')?levels[ratings[0]]:scopes.length===1?categories[scopes[0]]:scopes.length===categoryKeys.length?'All categories':scopes.length+' categories';
   $('scope-open').querySelector('span').textContent=label;
   $('scope-open').setAttribute('aria-label','Island categories · '+label);
-  $('layers').classList.toggle('custom-layers',scopes.length!==1||scopes[0]!=='ocean');
+  $('layers').classList.toggle('custom-layers',scopes.length!==1||scopes[0]!=='ocean'||!standard());
   $('layers').title='Map layers · '+label;
   for(const hint of document.querySelectorAll('.scope-hint')){
-    hint.textContent=message||'Filters apply to the map, search and Factbook. Quarantine contains records flagged for review.';
+    hint.textContent=message||(quarantineOnly()?'Quarantine shows disputed records in all settings.':ratings.includes('probable')?'Probable locations have supporting evidence but remain uncertain.':'Unrated entries were outside this review. Unresolved records stay in quarantine across all settings.');
   }
 }
 function positionLayers(){
@@ -149,8 +168,8 @@ $('dialog').addEventListener('cancel',e=>{
   e.preventDefault();toggleBookScopes(false);$('scope-open').focus();
 });
 window.addEventListener('resize',positionLayers);
-let scopeRequest,committed=getScopes();
-async function changeScopes(next){
+let scopeRequest,committed=getScopes(),committedRatings=getRatings();
+async function changeScopes(next,ratings=getRatings()){
   if(!next.length){
     syncScopes('Keep one category selected. Choose Only to switch to a different category.');
     return;
@@ -158,6 +177,7 @@ async function changeScopes(next){
   scopeRequest?.abort();
   const request=scopeRequest=new AbortController();
   setScopes(next);
+  setRatings(ratings.length?ratings:regular);
   syncScopes('Updating categories…');
   map.refreshScopes();
   if(!results.hidden)suggest();
@@ -170,11 +190,11 @@ async function changeScopes(next){
     const response=await get('atlas',request.signal);
     if(request.signal.aborted)return;
     atlas=response;
-    committed=getScopes();
+    committed=getScopes();committedRatings=getRatings();
     syncScopes();
   }catch(error){
     if(request.signal.aborted)return;
-    setScopes(committed);
+    setScopes(committed);setRatings(committedRatings);
     syncScopes('Unable to load these categories. Your previous filters have been restored.');
     map.refreshScopes();
     if(selected)refreshNotices();
@@ -223,16 +243,25 @@ function refreshNotices(){
   map.resize();
 }
 document.addEventListener('change',event=>{
-  const k=event.target.dataset.scope;
-  if(k)changeScopes(categoryKeys.filter(id=>id===k?event.target.checked:getScopes().includes(id)));
+  const {scope:k,rating}=event.target.dataset;
+  if(k)changeScopes(categoryKeys.filter(id=>id===k?event.target.checked:getScopes().includes(id)),quarantineOnly()?regular:getRatings());
+  if(rating){
+    const next=Object.keys(levels).slice(0,3).filter(id=>id===rating?event.target.checked:!quarantineOnly()&&getRatings().includes(id));
+    if(!next.length){
+      if(getScopes().includes('quarantine'))changeScopes(['quarantine']);
+      else syncScopes('Keep one confidence level selected or use Only.');
+    }else changeScopes(quarantineOnly()?categoryKeys:getScopes(),next);
+  }
 });
 document.addEventListener('click',event=>{
   if(!event.target.closest('#scope-chooser,[data-browse-scopes]'))toggleBookScopes(false);
-  const btn=event.target.closest('[data-only],[data-scope-action],[data-include]');
+  const btn=event.target.closest('[data-only],[data-scope-action],[data-include],[data-rating-only]');
   if(!btn)return;
-  if(btn.dataset.only)changeScopes([btn.dataset.only]);
-  else if(btn.dataset.include)changeScopes([...getScopes(),btn.dataset.include]);
-  else changeScopes(categoryKeys.slice());
+  if(btn.dataset.only)changeScopes([btn.dataset.only],quarantineOnly()?regular:getRatings());
+  else if(btn.dataset.ratingOnly)changeScopes(geographic,[btn.dataset.ratingOnly]);
+  else if(btn.dataset.include)changeScopes([...getScopes(),btn.dataset.include],[...getRatings(),btn.dataset.level]);
+  else if(btn.dataset.scopeAction==='default')changeScopes(['ocean'],regular);
+  else changeScopes(categoryKeys.slice(),['atlas','verified','probable']);
 });
 syncScopes();
 
@@ -282,7 +311,7 @@ function visit(p,quiet) {
   // Refresh legacy snapshots when an updated record is opened.
   for(const [name,list] of [['saved',saved],['journal',journal]]){
     const item=list.find(s=>s.id===p.id);
-    if(item&&(item.scope!==p.scope||item.name!==p.name)){
+    if(item&&(item.scope!==p.scope||item.name!==p.name||item.confidence!==p.confidence)){
       Object.assign(item,snapshot(p));
       save(name,list);
     }
@@ -531,12 +560,12 @@ $('random').onclick=async()=>{
 function reset() {
   hideSearch();
   if(hash()) history.pushState(null,'',location.pathname+location.search);
-  if(getScopes().includes('ocean'))map.reset();
+  if(getScopes().includes('ocean')&&getRatings().includes('atlas'))map.reset();
   return startingPlace();
 }
 async function startingPlace(){
   const scopes=getScopes();
-  if(scopes.includes('ocean'))return select('bora-bora',true);
+  if(scopes.includes('ocean')&&getRatings().includes('atlas'))return select('bora-bora',true);
   // On a fresh visit, use the same stable first entry as the selected shelf.
   const ticket=++seq;
   try{
@@ -774,6 +803,7 @@ $('about').onclick=()=>{
     <h3>Island cards</h3><p>Use the arrows for more notes. You can look up a number like P041475 in the globe search. Remoteness ranks distance to a town in the cities500 survey. Across the planet finds the individual island pin closest to your antipode, the point directly through Earth. Distances use map pins, including inland islands, and ignore coastlines.</p>
     <h3>Using the globe</h3><p>Drag to rotate, scroll or pinch to zoom, and select a marker to read its profile. Zoom closer to reveal more places. Satellite close-ups need an internet connection.</p>
     <h3>Island categories</h3><p>Ocean is selected by default. Open Map layers or the category selector in the Factbook to include lakes and rivers, ice, historical records or entries with an uncertain setting. Quarantine holds records flagged for review. Direct links and saved places always open.</p>
+    <h3>Location confidence</h3><p>Verified records have corroborating geographic evidence. Probable records have support but still carry a caveat. Unresolved records stay in quarantine. Unrated entries were outside the follow-up review. Ratings concern location and identity only. <a href="https://projects.thealphabetagency.com/pelagos/data/confidence-review.csv" target="_blank" rel="noopener">Download the confidence review (CSV)</a></p>
     <p>Category estimates use shoreline data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> and other geographic sources. Estuaries, seasonal channels and ice shelves can be difficult to classify. <a href="https://projects.thealphabetagency.com/pelagos/data/location-review.csv" target="_blank" rel="noopener">Download the location review (CSV)</a></p>
     <h3>Keyboard controls</h3><p>Focus the globe to move with arrow keys. Use + or − to zoom, / to search, R for a surprise and Esc to close panels.</p>
     <h3>Sources and credits</h3>
@@ -807,7 +837,7 @@ function suggest() {
       const coordinates=/^[-+]?\d+(\.\d+)?\s*,\s*[-+]?\d+(\.\d+)?$/.test(query);
       if(request.signal.aborted||input.value.trim()!==q)return;
       results.innerHTML=list.length?(coordinates?'<div class="kicker">Closest places</div>':'')+rows(list):
-        '<div class="empty">No places found. '+(getScopes().length<categoryKeys.length?'<button class="widen-search" type="button" data-scope-action="all">Search all categories</button>':'Try a shorter name.')+'</div>';
+        '<div class="empty">No places found. '+(getScopes().length<categoryKeys.length||getRatings().length<3?'<button class="widen-search" type="button" data-scope-action="all">Search all categories</button>':'Try a shorter name.')+'</div>';
     } catch(e) {if(e.name!=='AbortError') results.innerHTML='<div class="empty">Search is unavailable. Try again.</div>';}
   },160);
 }
